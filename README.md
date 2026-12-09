@@ -1,24 +1,52 @@
 # UNO Chess — Check & Draw
 
-Chess with optional UNO cards. Play the AI, or a friend online (peer-to-peer, no sign-in), with a global Elo leaderboard.
+Chess with optional UNO cards. Play the AI or a friend online (peer-to-peer, no sign-in), and climb a global Elo leaderboard.
 
-- `index.html` — the whole game (single file, no build step)
-- `api/` — Vercel serverless functions for the global leaderboard (`/api/leaderboard`, `/api/report`)
+## ▶ Play now
 
-## Deploy on Vercel (global leaderboard)
+**https://jkbytesjr.github.io/uno-chess/**
 
-1. Push this repo to GitHub (see below), then on vercel.com choose **Add New → Project** and import it. No build settings needed.
-2. In the project: **Storage → Create / Connect → Upstash Redis** (Marketplace, free tier). This injects
-   `KV_REST_API_URL` / `KV_REST_API_TOKEN` (or `UPSTASH_REDIS_REST_*`) automatically.
-3. Redeploy. Open the site → 🏆 Ranks → **Global**.
+No install, no account. Works in any modern desktop or mobile browser.
 
-A result only counts when both players report the same outcome for the same game id.
+## How to play
 
-## GitHub Pages (optional second host)
+**Chess** works as normal: castling, en passant and promotion all included. Drag a piece (or click it, then click a square) to move. **Checkmate is the only way to win.**
 
-Settings → Pages → deploy from `main` / root. Then set `API_BASE` near the top of the script in `index.html`
-to your Vercel URL (e.g. `https://uno-chess.vercel.app`) so the Pages copy shares the same leaderboard.
+**UNO cards** are optional. Each turn you may play one card before your chess moves.
 
-## Local
+- **Number card (N):** you make **N consecutive chess moves** this turn.
+- **Skip:** the opponent loses their turn.
+- **Reverse:** swap two of your own knights, bishops or pawns.
+- **+2:** the opponent draws 2 cards, and you revive up to 2 of your captured pieces.
+- **Wild:** puts a 2×2 shield zone on the board.
+- **+4 (Wild +4):** the opponent draws 4 cards, and one enemy piece is frozen for 4 of their moves.
+- **Ultra Reverse (ultra rare, 1 in the deck):** the board is mirrored and the armies switch sides.
 
-Open `index.html` directly (AI + peer-to-peer online work; global board needs the Vercel API).
+**Card rules**
+- Play a card that matches the active colour or number (or a Wild).
+- Down to one card? Press **UNO** or draw a penalty.
+- **You can't deliver checkmate while you still hold cards.** Empty your hand first, or the mating move is blocked.
+
+## Modes
+
+- **Vs AI:** three difficulty levels.
+- **Online:** press **Online → Create game** and send the code to a friend. They press **Join** and enter it. It connects directly between browsers (WebRTC).
+- **Ranks (🏆):** the global leaderboard, your online record, and your record against the AI.
+
+A ranked result only counts when **both players report the same outcome** for the same game.
+
+## Project layout
+
+- `index.html`: the whole game (single file, no build step)
+- `api/`: Vercel serverless functions for the leaderboard (`/api/leaderboard`, `/api/report`)
+
+## Deploy your own
+
+1. Import the repo into Vercel (**Add New → Project**). No build settings are needed.
+2. In the project: **Storage → Create → Upstash Redis** (free tier), connected to all environments. This sets `KV_REST_API_URL` and `KV_REST_API_TOKEN`.
+3. Redeploy.
+4. For GitHub Pages: **Settings → Pages → `main` / root**, then set `API_BASE` near the top of the script in `index.html` to your Vercel URL so both copies share one leaderboard.
+
+## Run locally
+
+Open `index.html` in a browser. The AI and peer-to-peer play work offline-ish. The global board needs the Vercel API.
