@@ -8,6 +8,8 @@ Chess with optional UNO cards. Play the AI or a friend online (peer-to-peer, no 
 
 No install, no account. Works in any modern desktop or mobile browser.
 
+![Game board with UNO hand](docs/game.png)
+
 ## How to play
 
 **Chess** works as normal: castling, en passant and promotion all included. Drag a piece (or click it, then click a square) to move. **Checkmate is the only way to win.**
@@ -32,6 +34,10 @@ No install, no account. Works in any modern desktop or mobile browser.
 - **Vs AI:** three difficulty levels.
 - **Online:** press **Online → Create game** and send the code to a friend. They press **Join** and enter it. It connects directly between browsers (WebRTC).
 - **Ranks (🏆):** the global leaderboard, your online record, and your record against the AI.
+
+| Online play | Global leaderboard |
+|---|---|
+| ![Online](docs/online.png) | ![Leaderboard](docs/leaderboard.png) |
 
 A ranked result only counts when **both players report the same outcome** for the same game.
 
