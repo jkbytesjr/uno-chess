@@ -1124,7 +1124,7 @@ function onNetSnap(snap){
 
 /* ---- global leaderboard (Vercel API) ---- */
 // If this page is hosted somewhere other than your Vercel site (e.g. GitHub Pages), put the Vercel URL here:
-const API_BASE='';
+const API_BASE='https://uno-chess-jkbytes.vercel.app';
 function apiBase(){
   if(API_BASE)return API_BASE.replace(/\/$/,'');
   try{if(/^https?:$/.test(location.protocol)&&!/github\.io$/.test(location.hostname)&&!/claude/.test(location.hostname))return location.origin;}catch(e){}
