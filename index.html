@@ -979,7 +979,18 @@ function sfx(k){
 
 /* ---------------- leaderboard + online (needs the published page: db capability) ---------------- */
 const LB='leaderboard';
-function setNick(v){settings.nick=clean(v);NAMES[ME]=settings.nick;saveSettings();render();}
+function setNick(v){settings.nick=clean(v);settings.named=true;NAMES[ME]=settings.nick;saveSettings();render();}
+function welcomeName(){
+  showModal(`<h2>Welcome to UNO Chess</h2><p>Choose a username. It is shown to opponents and on the global leaderboard, and this browser will remember it.</p>
+  <input id="wnick" maxlength="16" placeholder="Your username" value="${settings.named?settings.nick:''}" style="width:100%;box-sizing:border-box;background:#1f1e1b;color:#fff;border:1px solid #555;border-radius:6px;padding:10px;font-size:16px;margin:6px 0" onkeydown="if(event.key==='Enter')saveWelcome()">
+  <div class="btns"><button class="big" onclick="saveWelcome()">Start playing</button></div>`,true);
+  setTimeout(()=>{const i=$('wnick');if(i)i.focus();},50);
+}
+function saveWelcome(){
+  const v=($('wnick').value||'').trim();
+  if(v.length<2){toast('Pick a username (2+ characters)');return;}
+  setNick(v);closeModal();toast('Welcome, '+settings.nick+'!');
+}
 async function initCloud(){
   try{
     if(!(window.claude&&claude.use))return;
@@ -1223,7 +1234,7 @@ function codexHTML(){
 }
 function settingsHTML(){
   return`<h2>Settings</h2>
-  <div class="set"><span>Nickname (shown online &amp; on the leaderboard)</span><input id="nickIn" maxlength="16" value="${settings.nick}" onchange="setNick(this.value)" style="background:#1f1e1b;color:#fff;border:1px solid #555;border-radius:6px;padding:5px 8px;width:140px"></div>
+  <div class="set"><span>Username (shown online &amp; on the leaderboard)</span><input id="nickIn" maxlength="16" value="${settings.nick}" onchange="setNick(this.value)" style="background:#1f1e1b;color:#fff;border:1px solid #555;border-radius:6px;padding:5px 8px;width:140px"></div>
   <div class="set"><span>Opponent strength</span><select onchange="settings.level=+this.value;saveSettings()"><option value="1" ${settings.level==1?'selected':''}>Easy</option><option value="2" ${settings.level==2?'selected':''}>Normal</option><option value="3" ${settings.level==3?'selected':''}>Hard</option></select></div>
   <div class="set"><span>Time control (next game)</span><select onchange="settings.time=+this.value;saveSettings()">${[180,300,600,900].map(s=>`<option value="${s}" ${settings.time==s?'selected':''}>${s/60} min</option>`).join('')}</select></div>
   <div class="set"><span>Auto-queen promotion</span><input type="checkbox" ${settings.autoQueen?'checked':''} onchange="settings.autoQueen=this.checked;saveSettings()"></div>
@@ -1282,7 +1293,7 @@ setInterval(()=>{
   const el=$('clk-'+st.turn);if(el){el.textContent=fmtClock(clock[st.turn]);el.classList.toggle('low',clock[st.turn]<30);}
   if(clock[st.turn]<=0)endGame(null,'Out of time (no checkmate — draw)');
 },200);
-if(typeof module==='undefined'){newGame();initCloud();}
+if(typeof module==='undefined'){newGame();initCloud();if(!settings.named)welcomeName();}
 </script>
 </body>
 </html>
