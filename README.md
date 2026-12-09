@@ -24,7 +24,7 @@ No install, no account. Works in any modern desktop or mobile browser.
 
 **Card rules**
 - Play a card that matches the active colour or number (or a Wild).
-- Down to one card? Press **UNO** or draw a penalty.
+- Down to one card? Press **CALL UNO!** or draw 2 as a penalty.
 - **You can't deliver checkmate while you still hold cards.** Empty your hand first, or the mating move is blocked.
 
 ## Modes
