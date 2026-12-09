@@ -4,7 +4,7 @@ Chess with optional UNO cards. Play the AI or a friend online (peer-to-peer, no 
 
 ## ▶ Play now
 
-**https://jkbytesjr.github.io/uno-chess/**
+**https://uno-chess-jkbytes.vercel.app**
 
 No install, no account. Works in any modern desktop or mobile browser.
 
