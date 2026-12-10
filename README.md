@@ -35,7 +35,7 @@ No install, no account. On first visit you pick **Mobile** or **PC** (this sets 
 
 ## Modes
 
-- **Vs AI:** three difficulty levels.
+- **Vs bot:** pick an opponent by Elo, from Rookie Rae (400) to Titan (2600), or set any Elo from 300 to 2800 with the slider. The higher the Elo, the stronger and more accurate the bot.
 - **Online:** press **Online → Create game** and send the code to a friend. They press **Join** and enter it. It connects directly between browsers (WebRTC).
 - **Ranks (🏆):** the global leaderboard, your online record, and your record against the AI.
 
