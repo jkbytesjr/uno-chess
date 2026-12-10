@@ -29,6 +29,10 @@ No install, no account. On first visit you pick **Mobile** or **PC** (this sets 
 - Down to one card? Press **CALL UNO!** or draw 2 as a penalty.
 - **You can't deliver checkmate while you still hold cards.** Empty your hand first, or the mating move is blocked.
 
+**Premoves:** while it's the opponent's turn, click or drag one of your pieces to queue a move (shown in red). It plays automatically when your turn starts if it's still legal. Right-click or tap the queued move to cancel it. Toggle in Settings.
+
+**Themes:** Settings → 🎨 Themes lets you change the board colours, piece style and page background. Your choice is remembered.
+
 ## Modes
 
 - **Vs AI:** three difficulty levels.
