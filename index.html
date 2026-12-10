@@ -850,7 +850,7 @@ const ESC_MAP={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','`':'&
 const esc=x=>String(x==null?'':x).replace(/[&<>"'`]/g,c=>ESC_MAP[c]);
 function sanitizeState(s){
   const isInt=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b,num=(v,d)=>Number.isFinite(v)?Math.max(-1e6,Math.min(1e6,v)):d;
-  const side=v=>v==='white'||v==='black'?v:null,str=(v,n)=>String(v==null?'':v).replace(/[<>&"'`]/g,'').slice(0,n||200);
+  const side=v=>v==='white'||v==='black'?v:null,str=(v,n)=>String(v==null?'':v).replace(/[\u0000-\u001f\u007f]/g,'').slice(0,n||200);
   const KINDS=['num','skip','rev','draw2','wild','wild4','ultra'];
   try{
     if(!s||typeof s!=='object'||Array.isArray(s))return null;
