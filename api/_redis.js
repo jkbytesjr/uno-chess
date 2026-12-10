@@ -24,5 +24,16 @@ function cors(req, res) {
   if (req.method === 'OPTIONS') { res.statusCode = 204; res.end(); return true; }
   return false;
 }
+// Fixed-window rate limit. Returns true when the caller is over the limit.
+async function limited(key, max, ttl) {
+  const [n] = await pipe([['INCR', key], ['EXPIRE', key, String(ttl), 'NX']]);
+  return n > max;
+}
+const ipOf = (req) => String((req.headers['x-forwarded-for'] || '').split(',')[0] || req.socket?.remoteAddress || 'x').trim().slice(0, 64).replace(/[^0-9a-fA-F:.]/g, '_');
 const clean = (n) => String(n || '').replace(/[<>&"'`]/g, '').slice(0, 16) || 'Player';
-module.exports = { redis, pipe, cors, clean };
+// Never leak upstream/internal error text to clients.
+function fail(res, e) {
+  console.error('api error:', e && e.message);
+  res.status(503).json({ error: String(e && e.message) === 'Database not configured' ? 'Database not configured' : 'Service unavailable' });
+}
+module.exports = { redis, pipe, cors, clean, limited, ipOf, fail };

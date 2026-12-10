@@ -1,8 +1,9 @@
-const { pipe, redis, cors } = require('./_redis');
+const { pipe, redis, cors, limited, ipOf, fail } = require('./_redis');
 
 module.exports = async (req, res) => {
   if (cors(req, res)) return;
   try {
+    if (await limited('rl:lb:' + ipOf(req), 120, 60)) return res.status(429).json({ error: 'Too many requests' });
     const ids = (await redis(['ZREVRANGE', 'lb', '0', '49'])) || [];
     const rows = ids.length ? await pipe(ids.map((id) => ['HGETALL', 'p:' + id])) : [];
     const out = rows.map((flat) => {
@@ -13,6 +14,6 @@ module.exports = async (req, res) => {
     res.setHeader('Cache-Control', 's-maxage=10, stale-while-revalidate=30');
     res.status(200).json({ rows: out });
   } catch (e) {
-    res.status(503).json({ error: String(e.message || e) });
+    fail(res, e);
   }
 };

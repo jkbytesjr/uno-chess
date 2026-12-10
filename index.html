@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://uno-chess-jkbytes.vercel.app https://0.peerjs.com wss://0.peerjs.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <title>UNO Chess — Check &amp; Draw</title>
 <meta name="claude:search" content="UNO Chess is a browser game that mixes chess with UNO cards. You play chess moves and optionally play matching UNO cards that grant extra moves, freezes, revived pieces or side swaps, against an AI or another player online. It has a dark chess-site look with a green board, a fanned card hand and an Elo leaderboard. Also known as chess with cards.">
 <style>
@@ -638,7 +640,7 @@ function botSay(ev,force){
   if(lines.length>1&&l===_say.last)l=lines.find(x=>x!==_say.last)||l;
   _say.last=l;_say.t=now;
   const el=$('bubble');if(!el)return;
-  el.innerHTML=`<b>${NAMES[AI]}</b>${l}`;el.classList.add('show');
+  el.innerHTML=`<b>${esc(NAMES[AI])}</b>${esc(l)}`;el.classList.add('show');
   clearTimeout(_say.tm);_say.tm=setTimeout(()=>el.classList.remove('show'),Math.min(6500,2800+l.length*45));
 }
 function botReact(ev,force,chance){if(chance!=null&&Math.random()>chance)return;botSay(ev,force);}
@@ -840,6 +842,40 @@ function endTutorial(){settings.tutSeen=true;saveSettings();closeModal();}
 function watchIntro(){
   showModal(`<h2>🎬 Intro</h2><video class="intro" controls autoplay playsinline><source src="docs/intro.mp4" type="video/mp4"><source src="docs/intro.webm" type="video/webm"></video>
    <div class="btns"><button class="big" onclick="showTutorial(1)">Continue the guide</button><button class="alt" onclick="endTutorial()">Close</button></div>`,true);
+}
+
+
+/* ---------------- security: escaping + remote-state validation ---------------- */
+const ESC_MAP={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','`':'&#96;'};
+const esc=x=>String(x==null?'':x).replace(/[&<>"'`]/g,c=>ESC_MAP[c]);
+function sanitizeState(s){
+  const isInt=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b,num=(v,d)=>Number.isFinite(v)?Math.max(-1e6,Math.min(1e6,v)):d;
+  const side=v=>v==='white'||v==='black'?v:null,str=(v,n)=>String(v==null?'':v).replace(/[<>&"'`]/g,'').slice(0,n||200);
+  const KINDS=['num','skip','rev','draw2','wild','wild4','ultra'];
+  try{
+    if(!s||typeof s!=='object'||Array.isArray(s))return null;
+    if(!Array.isArray(s.board)||s.board.length!==64||!s.board.every(p=>p===null||/^[pnbrqkPNBRQK]$/.test(p)))return null;
+    if(!side(s.turn))return null;
+    const card=c=>{if(!c||typeof c!=='object'||!isInt(c.id,0,10000)||!KINDS.includes(c.kind))return null;
+      if(c.color!==null&&!COLORS.includes(c.color))return null;
+      const k={id:c.id,color:c.color,kind:c.kind};if(c.kind==='num')k.n=isInt(c.n,0,9)?c.n:0;return k;};
+    const cards=(a,max)=>{if(!Array.isArray(a)||a.length>max)throw 0;return a.map(c=>{const k=card(c);if(!k)throw 0;return k;});};
+    const o={board:s.board.slice(),castling:{K:!!(s.castling&&s.castling.K),Q:!!(s.castling&&s.castling.Q),k:!!(s.castling&&s.castling.k),q:!!(s.castling&&s.castling.q)},
+      ep:s.ep===null||s.ep===undefined?null:(isInt(s.ep,0,63)?s.ep:null),half:isInt(s.half,0,1000)?s.half:0,full:isInt(s.full,0,10000)?s.full:1,turn:s.turn,
+      deck:cards(s.deck,120),discardPile:cards(s.discardPile,200),hands:{white:cards(s.hands&&s.hands.white,120),black:cards(s.hands&&s.hands.black,120)},
+      cardPlayedThisTurn:!!s.cardPlayedThisTurn,turnTouched:!!s.turnTouched,calledUno:{white:!!(s.calledUno&&s.calledUno.white),black:!!(s.calledUno&&s.calledUno.black)},
+      activeColor:COLORS.includes(s.activeColor)?s.activeColor:'Blue',activeNumber:isInt(s.activeNumber,0,9)?s.activeNumber:null,activeKind:KINDS.includes(s.activeKind)?s.activeKind:'num',
+      skipFlag:!!s.skipFlag,bonusMove:!!s.bonusMove,turnCard:s.turnCard==null?null:str(s.turnCard,40),movesLeft:isInt(s.movesLeft,0,9)?s.movesLeft:0,
+      lastMove:s.lastMove&&isInt(s.lastMove.from,0,63)&&isInt(s.lastMove.to,0,63)?{from:s.lastMove.from,to:s.lastMove.to}:null,chaos:num(s.chaos,0)};
+    const cap=a=>Array.isArray(a)?a.slice(0,40).filter(p=>/^[pnbrqkPNBRQK]$/.test(p)):[];
+    o.captured={white:cap(s.captured&&s.captured.white),black:cap(s.captured&&s.captured.black)};
+    o.gameLog=(Array.isArray(s.gameLog)?s.gameLog.slice(-600):[]).map(e=>({side:side(e&&e.side)||'white',san:str(e&&e.san,16),card:str(e&&e.card,40)}));
+    o.cardLog=(Array.isArray(s.cardLog)?s.cardLog.slice(-300):[]).map(e=>({side:side(e&&e.side)||'white',text:str(e&&e.text,60),desc:str(e&&e.desc,200),color:/^#[0-9a-fA-F]{3,8}$/.test(e&&e.color)?e.color:'#888'}));
+    o.evalHist=(Array.isArray(s.evalHist)?s.evalHist.slice(-700):[{ev:0,chaos:0}]).map(e=>({ev:num(e&&e.ev,0),chaos:num(e&&e.chaos,0)}));
+    const FX=['surge','lock','shield','swap'];
+    o.effects=(Array.isArray(s.effects)?s.effects.slice(0,20):[]).filter(e=>e&&FX.includes(e.type)&&side(e.owner)&&side(e.until)&&Array.isArray(e.squares)&&e.squares.length<=9&&e.squares.every(q=>isInt(q,0,63))).map(e=>({type:e.type,owner:e.owner,until:e.until,squares:e.squares.slice(),color:COLORS.includes(e.color)?e.color:'Blue',left:isInt(e.left,0,9)?e.left:undefined}));
+    return o;
+  }catch(e){return null;}
 }
 
 /* ---------------- bots by Elo ---------------- */
@@ -1451,7 +1487,7 @@ function renderHand(){
   el.innerHTML=hand.map((c,i)=>{
     const m=i-(n-1)/2,x=w/2+m*step-36,rot=n>1?m*Math.min(settings.device==='mobile'?4:6,48/(n-1)):0,y=m*m*1.5;
     const ok=active&&canUse(c,ME);
-    return`<div class="hc ${ok?'ok':'no'} ${ui.handSel===c.id?'sel':''}" style="left:${x}px;--r:${rot}deg;--y:${y}px;--z:${i}" onclick="handClick(${c.id})" title="${cardName(c)}"><div class="hi">${cardHTML(c)}</div></div>`;
+    return`<div class="hc ${ok?'ok':'no'} ${ui.handSel===c.id?'sel':''}" style="left:${x}px;--r:${rot}deg;--y:${y}px;--z:${i}" onclick="handClick(${c.id})" title="${esc(cardName(c))}"><div class="hi">${cardHTML(c)}</div></div>`;
   }).join('');
 }
 function evalGraph(){
@@ -1469,7 +1505,7 @@ function evalGraph(){
 function logHTML(){
   const rows=[];
   st.gameLog.forEach(e=>{
-    const cell=`${e.san} <span class="tag">[${e.card}]</span>`;
+    const cell=`${esc(e.san)} <span class="tag">[${esc(e.card)}]</span>`;
     if(e.side==='white')rows.push({w:cell});
     else{const l=rows[rows.length-1];if(l&&!l.b&&l.w)l.b=cell;else rows.push({w:null,b:cell});}
   });
@@ -1499,7 +1535,7 @@ function renderPanel(){
       <div class="row"><span>Deck / discard</span><b>${st.deck.length} / ${st.discardPile.length}</b></div>
       <div class="row"><span>Card chaos</span><b>${st.chaos.toFixed(1)}</b></div></div>`;
   }else if(ui.tab==='cards'){
-    h=st.cardLog.length?`<div class="clog">${st.cardLog.slice().reverse().map(c=>`<div style="--c:${c.color}"><b>${NAMES[c.side]}</b>: ${c.text}<small>${c.desc}</small></div>`).join('')}</div>`:'<span style="color:var(--muted)">No cards played yet.</span>';
+    h=st.cardLog.length?`<div class="clog">${st.cardLog.slice().reverse().map(c=>`<div style="--c:${esc(c.color)}"><b>${esc(NAMES[c.side])}</b>: ${esc(c.text)}<small>${esc(c.desc)}</small></div>`).join('')}</div>`:'<span style="color:var(--muted)">No cards played yet.</span>';
   }else{
     h=rulesHTML();
   }
@@ -1795,8 +1831,11 @@ async function joinPeerGame(code){
   peer.on('error',e=>{toast(e.type==='peer-unavailable'?'No game with that code':'Connection error: '+(e.type||e),'bad');if(net===n&&!n.opp)leaveOnline();});
 }
 function applyRemote(json,ver){
-  if(!net||ver<=net.ver)return;
-  st=JSON.parse(json);net.ver=ver;
+  if(!net||!Number.isInteger(ver)||ver<=net.ver||typeof json!=='string'||json.length>400000)return;
+  let raw;try{raw=JSON.parse(json);}catch(e){raw=null;}
+  const clean_=sanitizeState(raw);
+  if(!clean_){toast('Received invalid game data from the opponent','bad');return;}
+  st=clean_;net.ver=ver;
   ui=Object.assign(ui||{},{sel:null,pending:null,handSel:null,hover:null});
   clock=clock||{white:0,black:0,last:performance.now()};
   closeModal();startTurnFlow();
