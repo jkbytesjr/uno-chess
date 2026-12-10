@@ -171,6 +171,11 @@ button{font:inherit;color:inherit;cursor:pointer}
 @keyframes tout{to{opacity:0;transform:translateY(-10px)}}
 
 
+
+#bubble{position:absolute;left:46px;top:46px;z-index:30;max-width:min(74%,340px);background:#fff;color:#1b1b1b;border-radius:12px;padding:8px 12px;font-size:13.5px;line-height:1.3;box-shadow:0 4px 16px #0007;pointer-events:none;opacity:0;transform:translateY(-6px) scale(.96);transition:opacity .2s,transform .2s}
+#bubble.show{opacity:1;transform:none}
+#bubble b{display:block;font-size:11px;color:#b3452e;text-transform:uppercase;letter-spacing:.5px;margin-bottom:1px}
+#bubble::before{content:"";position:absolute;left:14px;top:-8px;border:8px solid transparent;border-top:0;border-bottom-color:#fff}
 /* premove + themes */
 .sq.pre::before{content:"";position:absolute;inset:0;background:rgba(214,48,49,.55)}
 .dot.pre{background:rgba(214,48,49,.55)}
@@ -246,7 +251,7 @@ body.mobile .log{max-height:none}
   </nav>
 
   <main class="center">
-    <div class="stage">
+    <div class="stage" style="position:relative"><div id="bubble"></div>
       <div class="pbar" id="topBar"></div>
       <div id="board"></div>
       <div class="pbar" id="botBar"></div>
@@ -448,6 +453,166 @@ const clean=n=>String(n||'').replace(/[<>&"'`]/g,'').slice(0,16)||'Player';
 if(!settings.nick)settings.nick='Player'+Math.floor(1000+Math.random()*9000);
 const NAMES={white:settings.nick,black:'Bot'};
 const RATING={white:1000,black:1300};
+
+/* ---------------- bot speech bubbles ---------------- */
+const TALK={
+'Rookie Rae':{
+ start:["Hi! Um… which way do the horses go again?","Ooh, a real game! Be gentle, okay?","I read the rules twice. I think."],
+ cap:["Wait, I captured something?! Yay!","Oops… I think that one's mine now. Sorry!","I did a thing! Did I do it right?"],
+ lost:["Hey, where did my piece go?!","Aww, I liked that one…","Is that allowed? …Oh. It is."],
+ chk:["Is that check? That's check, right?!","Boop! Your king looks scared."],
+ inchk:["Eek! My king is in danger!","Check?! What do I do, what do I do?"],
+ card:["Cards! I love cards!","I'll play this one, it looks pretty."],
+ hit:["Mean cards! Why would you do that?","Noooo, not my cards!"],
+ uno:["UNO! I remembered!","One card! UNO!"],
+ ahead:["I think I'm winning? That's weird.","You're giving me free stuff. Thanks?"],
+ behind:["I think I'm losing…","Everything is going wrong, huh."],
+ win:["I WON?! Mom, I won!","Wow, did I really beat you? Lucky me!"],
+ lose:["Good game! I learned a lot. Mostly that I'm bad.","You're so good! Can we play again?"],
+ draw:["A draw! That's like winning, right?"]},
+'Pawn Pete':{
+ start:["Pawns first. Always pawns first.","Let's push some wood. And by wood I mean pawns."],
+ cap:["Pawn power!","Chomp! Every piece is a pawn if you believe hard enough."],
+ lost:["Not a pawn, so I didn't need it anyway.","My poor piece. Pawns would have never left."],
+ chk:["Check! Pawns do that sometimes.","Check, courtesy of the little guys."],
+ inchk:["Check?! The pawns will protect me.","Hmm, my king needs more pawns."],
+ card:["Cards and pawns. Perfect combo.","Playing a card. Dramatic!"],
+ hit:["You played THAT on me? Cold.","Hey! I was about to push a pawn!"],
+ uno:["UNO, and also pawns!","UNO! One card, many pawns."],
+ ahead:["My pawns are winning this one.","You blundered. I'm calling it a pawn-sacrifice for you."],
+ behind:["This is going badly. More pawns needed.","Ugh. I should've advanced the h-pawn."],
+ win:["Pawns win again!","Told you: pawns are the real heroes."],
+ lose:["You win. But did you notice my pawn structure?","Good game. Pawns forever."],
+ draw:["Draw. Pawns are fine with that."]},
+'Casual Cleo':{
+ start:["Hey! Let's just have fun with this one.","No pressure, just vibes and chess."],
+ cap:["Oh nice, that worked out.","Snagged one!"],
+ lost:["Ha, you got me there.","Fair enough, that was a good grab."],
+ chk:["Check! Heads up.","Oops, check. Sorry, not sorry."],
+ inchk:["Oh! Check. I should've seen that.","Okay okay, noted. King is in a pickle."],
+ card:["Let's shake things up a bit.","Card time!"],
+ hit:["Okay, okay, that's actually clever.","Wow, rude. Fun, but rude."],
+ uno:["UNO! Don't tell anyone.","One card left, whee!"],
+ ahead:["Ooh, things are looking good for me.","Hmm, was that on purpose?"],
+ behind:["Alright, you're ahead. Impressive.","I'm in trouble, aren't I?"],
+ win:["I won? Cool, good game!","That was fun! GG."],
+ lose:["Nicely played! That was fun.","You got me. Rematch?"],
+ draw:["Draw! Everybody wins."]},
+'Knight Nia':{
+ start:["Knights are the best piece. Fight me.","Let's see if I can find a fork today."],
+ cap:["Fork! …Well, maybe just a capture.","Hop, hop, got it."],
+ lost:["Hmm. I'll get that back with interest.","Okay, that stung a bit."],
+ chk:["Check! Knights love doing that.","Check, with style."],
+ inchk:["Check? I'll jump out of it.","Okay, you have my attention now."],
+ card:["Playing a card, watch this.","Surprise! Cards."],
+ hit:["Ow, that hurts. Respect.","That was sneaky."],
+ uno:["UNO! One away from glory.","UNO! Getting close."],
+ ahead:["I can smell a fork coming.","You left something hanging. Thanks!"],
+ behind:["You're doing well. I'm not worried. Mostly.","This is getting tough for me."],
+ win:["Knights win again!","GG! My knights did all the work."],
+ lose:["Nice game. I'll find that fork next time.","You outplayed me. Respect."],
+ draw:["A draw, huh. Fair."]},
+'Tactician Tom':{
+ start:["Let's see what you've got.","Solid opening, solid mind. Ready when you are."],
+ cap:["Material is material.","Exchanging when it favors me, that's the plan."],
+ lost:["Interesting. I'll recalculate.","A fair trade of ideas. Let's see how it plays out."],
+ chk:["Check. Forcing moves are the best moves.","Check, and I think it matters."],
+ inchk:["Check noted. Looking for the best reply.","Hm, forcing. Fine."],
+ card:["A card changes the calculation.","Let's complicate things."],
+ hit:["That changes my plans.","Smart use of a card. I didn't expect it."],
+ uno:["UNO. Almost there.","Down to one card."],
+ ahead:["The evaluation likes me right now.","You slipped. I'll take it."],
+ behind:["I'm worse here. Time to find counterplay.","You have the initiative. For now."],
+ win:["Good game. The tactics worked out.","That's checkmate. Good fight."],
+ lose:["Well played. I missed something critical.","You were better today. GG."],
+ draw:["A balanced result."]},
+'Rook Rita':{
+ start:["Good luck! I like a clean, open game.","Hello there! Let's play some chess."],
+ cap:["Taking that, thanks!","Rooks like open files and free pieces."],
+ lost:["Ooh, nice shot.","Fair play, you earned that one."],
+ chk:["Check! Rook lift!","Check! Hope you saw it coming."],
+ inchk:["Check. Good one!","Alright, that got my attention."],
+ card:["Time for a card.","Let me throw a curveball."],
+ hit:["Ha! Good play. That one hurt.","Well, well. Nicely done."],
+ uno:["UNO! Good thing I remembered.","One card to go."],
+ ahead:["I like my position now.","You gave me a gift. Thank you!"],
+ behind:["Okay, you're doing great. Let me think.","Getting tricky for me, I'll admit."],
+ win:["Good game! That was a fun one.","GG! You played well."],
+ lose:["Well played! You really earned that.","You got me. Respect, friend."],
+ draw:["A fair draw. Good game!"]},
+'Master Max':{
+ start:["I don't lose often. Let's begin.","Think before each move. I certainly will."],
+ cap:["Captured. Accuracy matters.","That piece was loose."],
+ lost:["A trade. Acceptable.","You'll pay for that later."],
+ chk:["Check. Respond carefully.","Check. This is calculated."],
+ inchk:["Check. Expected.","Noted. I have a reply."],
+ card:["A card, played with purpose.","Calculated risk."],
+ hit:["Clever. I'll adapt.","That card was well timed. Impressive."],
+ uno:["UNO. One step from emptying my hand.","UNO. The end is near."],
+ ahead:["You've made a mistake. I'll exploit it.","Advantage: mine."],
+ behind:["You're pressing. I need accuracy now.","This position is difficult. I accept the challenge."],
+ win:["Checkmate. Well fought.","As expected. Good game."],
+ lose:["Impressive. You've earned this win.","I'll study this game. Well played."],
+ draw:["A draw. Neither of us yielded."]},
+'Queen Quinn':{
+ start:["Kneel before the queen. Metaphorically.","Shall we? I'm told I'm rather good."],
+ cap:["Mine now.","A tasteful capture."],
+ lost:["You dare take my piece? Bold.","A minor loss. The queen endures."],
+ chk:["Check. The queen sends her regards.","Check, darling."],
+ inchk:["You threaten my king? Bold.","Check. How adorable."],
+ card:["A royal decree: a card!","Observe my card."],
+ hit:["Impertinent! Impressive, too.","You can't treat a queen like that."],
+ uno:["UNO. Royalty is almost done.","One card left. Tremble."],
+ ahead:["Everything is going according to plan.","You've erred. The queen is pleased."],
+ behind:["You're annoying me. I like it.","A temporary setback."],
+ win:["Long live the queen.","Checkmate. It was a pleasure."],
+ lose:["You win. Do not let it go to your head.","Congratulations. The queen is gracious."],
+ draw:["A draw. The throne remains contested."]},
+'Grand Gus':{
+ start:["A pleasure. May the better mind prevail.","Let us begin. I've seen most of this before."],
+ cap:["A necessary capture.","Simplifying into a favorable position."],
+ lost:["A reasonable concession.","Interesting. I had not seen that."],
+ chk:["Check. The initiative is mine.","Check. A routine step."],
+ inchk:["Check. I had anticipated this.","Fine. Let us continue."],
+ card:["Chaos favors the prepared.","A card. I've already accounted for it."],
+ hit:["Unexpected. Well done.","An excellent counter. I respect it."],
+ uno:["UNO. Closing in.","One card remaining."],
+ ahead:["The position is clearly better for me now.","Your last move was inaccurate."],
+ behind:["You're playing well. I'll need to find something.","A difficult position. Nothing I haven't faced."],
+ win:["Checkmate. A fine contest.","Thank you for the game."],
+ lose:["Remarkable. You deserve this.","I was outplayed. Congratulations."],
+ draw:["A draw. Honorable."]},
+'Titan':{
+ start:["Initiating game. Probability of your victory: low.","Titan online. Your move."],
+ cap:["Piece acquired.","Material gain confirmed."],
+ lost:["Loss registered. Recalculating.","Acceptable trade. Computing consequences."],
+ chk:["Check. Resistance is inefficient.","Check. Forced sequence detected."],
+ inchk:["Threat to king detected. Responding.","Check. Anticipated."],
+ card:["Deploying card.","Card played. Variables updated."],
+ hit:["Unexpected input. Adapting.","Well played. Strategy revised."],
+ uno:["UNO. Hand almost empty.","One card. Terminal phase approaching."],
+ ahead:["Evaluation: decisively in my favor.","Your error has been logged."],
+ behind:["Evaluation shifted against me. Searching deeper.","Anomaly. You are stronger than predicted."],
+ win:["Checkmate. As calculated.","Game over. Thank you for playing."],
+ lose:["Defeat. Impressive. Rematch requested.","You beat me. Rare event. GG."],
+ draw:["Draw. Equal outcome. Rematch recommended."]}
+};
+let _say={t:0,last:'',tm:null};
+function personaName(){let n=BOTS[0][0];const e=botElo();for(const b of BOTS)if(b[1]<=e+25)n=b[0];return n;}
+function botSay(ev,force){
+  if(mode!=='ai'||!st)return;
+  const pn=personaName(),lines=(TALK[pn]||{})[ev];if(!lines||!lines.length)return;
+  const now=performance.now();
+  if(!force&&now-_say.t<2600)return;
+  let l=lines[Math.floor(Math.random()*lines.length)];
+  if(lines.length>1&&l===_say.last)l=lines.find(x=>x!==_say.last)||l;
+  _say.last=l;_say.t=now;
+  const el=$('bubble');if(!el)return;
+  el.innerHTML=`<b>${NAMES[AI]}</b>${l}`;el.classList.add('show');
+  clearTimeout(_say.tm);_say.tm=setTimeout(()=>el.classList.remove('show'),Math.min(6500,2800+l.length*45));
+}
+function botReact(ev,force,chance){if(chance!=null&&Math.random()>chance)return;botSay(ev,force);}
+
 /* ---------------- bots by Elo ---------------- */
 const BOTS=[
  ['Rookie Rae',400,'Just learned how the pieces move.'],['Pawn Pete',600,'Loves pushing pawns, hates thinking ahead.'],
@@ -499,7 +664,9 @@ function newGame(){
   clock={white:settings.time,black:settings.time,last:performance.now()};
   ui={sel:null,pending:null,handSel:null,cardMode:ui?ui.cardMode:true,tab:ui?ui.tab:'review',hover:null};
   closeModal();
+  const bb=$('bubble');if(bb)bb.classList.remove('show');
   startTurnFlow();
+  const g0=gen;setTimeout(()=>{if(g0===gen&&settings.named)botSay('start',true);},600);
 }
 
 /* ---- card helpers ---- */
@@ -616,6 +783,10 @@ function playCardNow(side,card,p){
   syncUno(side);
   sfx('card');
   toast(`${NAMES[side]} plays ${label}`,side===ME?'good':'bad');
+  if(mode==='ai'){
+    if(side===AI)botReact('card',false,.85);
+    else if(['draw2','wild4','skip','ultra'].includes(card.kind))botReact('hit',false,.9);
+  }
   if(st.hands[side].length===1&&side===ME)toast('One card left — press CALL UNO! before you move!','bad');
   return false;
 }
@@ -702,6 +873,20 @@ function commitMove(mv,promoTo){
   if(bonus)st.cardPlayedThisTurn=true;
   st.evalHist.push({ev:Math.max(-9,Math.min(9,evalPos(st.board)/100)),chaos:st.chaos});
   sfx(wasCap?'cap':'move');
+  if(mode==='ai'){
+    const h=st.evalHist,dv=h.length>1?h[h.length-1].ev-h[h.length-2].ev:0,gaveCheck=inCheck(st.board,e),botSide=side===AI;
+    if(botSide){
+      if(gaveCheck)botReact('chk',false,.9);
+      else if(wasCap)botReact('cap',false,.8);
+      else if(-dv>=1.5)botReact('ahead',false,.7);
+      else if(Math.random()<.12&&st.gameLog.length>6)botReact(Math.random()<.5?'ahead':'behind');
+    }else{
+      if(gaveCheck)botReact('inchk',false,.9);
+      else if(wasCap)botReact('lost',false,.8);
+      else if(dv>=1.5)botReact('behind',false,.7);
+      else if(dv<=-1.5)botReact('ahead',false,.7);
+    }
+  }
   hint=null;ui.sel=null;ui.handSel=null;ui.pending=null;
   clock.last=performance.now();
   if(mode==='online')publishState();
@@ -722,6 +907,7 @@ function startTurnFlow(noSnap){
 function endGame(winner,reason){
   over={winner,reason};gen++;aiBusy=false;
   recordGame(winner);
+  if(mode==='ai')botSay(winner===ME?'lose':winner?'win':'draw',true);
   sfx(winner===ME?'win':winner?'bad':'move');
   render();
   const title=winner===ME?'🏆 You win!':winner?`${NAMES[winner]} wins`:'Draw';
@@ -751,7 +937,7 @@ function aiTurn(){
     const risky=st.hands.black.length===1&&!st.calledUno.black;
     setTimeout(()=>{
       if(g!==gen)return;
-      if(st.hands.black.length===1&&!st.calledUno.black&&Math.random()<.72){st.calledUno.black=true;toast(`${NAMES.black} calls UNO!`,'bad');sfx('uno');}
+      if(st.hands.black.length===1&&!st.calledUno.black&&Math.random()<.72){st.calledUno.black=true;toast(`${NAMES.black} calls UNO!`,'bad');sfx('uno');botReact('uno',false,.9);}
       const mv=aiChooseMove();aiBusy=false;
       commitMove(mv,'q');
     },risky?1700:700);
