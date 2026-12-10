@@ -10,7 +10,7 @@ No install, no account. On first visit you pick **Mobile** or **PC** (this sets 
 
 ![Game board with UNO hand](docs/game.png)
 
-🎬 **[Watch the 1-minute intro video](docs/intro.webm)** (it also plays inside the game: ❓ Help → Watch the intro video).
+🎬 **Watch the 1-minute intro video: [MP4](docs/intro.mp4) · [WebM](docs/intro.webm)** (it also plays inside the game: ❓ Help → Watch the intro video).
 
 ## How to play
 

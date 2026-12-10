@@ -838,7 +838,7 @@ function showTutorial(i){
 }
 function endTutorial(){settings.tutSeen=true;saveSettings();closeModal();}
 function watchIntro(){
-  showModal(`<h2>🎬 Intro</h2><video class="intro" src="docs/intro.webm" controls autoplay playsinline></video>
+  showModal(`<h2>🎬 Intro</h2><video class="intro" controls autoplay playsinline><source src="docs/intro.mp4" type="video/mp4"><source src="docs/intro.webm" type="video/webm"></video>
    <div class="btns"><button class="big" onclick="showTutorial(1)">Continue the guide</button><button class="alt" onclick="endTutorial()">Close</button></div>`,true);
 }
 
