@@ -176,6 +176,22 @@ button{font:inherit;color:inherit;cursor:pointer}
 #bubble.show{opacity:1;transform:none}
 #bubble b{display:block;font-size:11px;color:#b3452e;text-transform:uppercase;letter-spacing:.5px;margin-bottom:1px}
 #bubble::before{content:"";position:absolute;left:14px;top:-8px;border:8px solid transparent;border-top:0;border-bottom-color:#fff}
+
+.tcrow{display:flex;flex-wrap:wrap;gap:7px;margin:6px 0 4px}
+.tcrow button{background:#3a3834;border:2px solid transparent;border-radius:9px;padding:6px 10px;font-weight:800;font-size:13px;display:flex;flex-direction:column;align-items:center;line-height:1.15}
+.tcrow button small{font-weight:600;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.4px}
+.tcrow button.on{border-color:var(--green);background:#44413c}
+.stiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:10px 0}
+.stile{background:#262522;border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center}
+.stile b{display:block;font-size:22px}.stile span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.stbl{width:100%;border-collapse:collapse;font-size:13px;margin:4px 0 10px}
+.stbl th{text-align:left;color:var(--muted);font-weight:600;padding:4px 6px;border-bottom:1px solid var(--line)}
+.stbl td{padding:5px 6px;border-bottom:1px solid #3a3733}
+.rd{display:inline-block;width:18px;text-align:center;border-radius:4px;font-weight:800;font-size:11px;color:#111}
+.rd.w{background:#81b64c}.rd.l{background:#e5383b;color:#fff}.rd.d{background:#a6a39c}
+.pzinfo{font-size:13px;line-height:1.5;padding:4px 2px;min-width:0;flex:1}
+.pzinfo b{font-size:16px;color:var(--gold)}
+body.mobile .rbtn[data-act=review],body.mobile .rbtn[data-act=sound]{display:none}
 /* premove + themes */
 .sq.pre::before{content:"";position:absolute;inset:0;background:rgba(214,48,49,.55)}
 .dot.pre{background:rgba(214,48,49,.55)}
@@ -245,7 +261,9 @@ body.mobile .log{max-height:none}
     <button class="rbtn" data-act="codex"><i>🃏</i>Codex</button>
     <button class="rbtn" data-act="review"><i>📊</i>Review</button>
     <button class="rbtn" data-act="online"><i>🌐</i>Online</button>
+    <button class="rbtn" data-act="puzzles"><i>🧩</i>Puzzles</button>
     <button class="rbtn" data-act="leaderboard"><i>🏆</i>Ranks</button>
+    <button class="rbtn" data-act="stats"><i>📈</i>Stats</button>
     <button class="rbtn sp" data-act="sound" id="soundBtn"><i>🔊</i>Sound</button>
     <button class="rbtn" data-act="settings"><i>⚙️</i>Settings</button>
   </nav>
@@ -613,6 +631,159 @@ function botSay(ev,force){
 }
 function botReact(ev,force,chance){if(chance!=null&&Math.random()>chance)return;botSay(ev,force);}
 
+
+/* ---------------- time controls ---------------- */
+const TCS=[['bullet1','Bullet','1+0',60,0],['bullet2','Bullet','2+1',120,1],['blitz3','Blitz','3+0',180,0],['blitz32','Blitz','3+2',180,2],['blitz5','Blitz','5+0',300,0],['rapid10','Rapid','10+0',600,0],['rapid15','Rapid','15+10',900,10],['classical','Classical','30+0',1800,0],['untimed','Untimed','No clock',0,0]];
+function tcCur(){
+  let t=TCS.find(x=>x[0]===settings.tc);
+  if(!t){t=TCS.find(x=>x[3]===settings.time&&!x[4])||TCS[5];}
+  return t;
+}
+function pickTc(id){settings.tc=id;saveSettings();document.querySelectorAll('.tcrow button').forEach(b=>b.classList.toggle('on',b.dataset.id===id));}
+
+
+/* ---------------- personal stats ---------------- */
+function showStats(){
+  const ls=localStats(),pz=PZ(),h=ls.hist||[];
+  const w=(ls.aw||0)+(ls.ow||0),l=(ls.al||0)+(ls.ol||0),d=(ls.ad||0)+(ls.od||0),tot=w+l+d;
+  const byTc={};h.forEach(g=>{const o=byTc[g.tc]=byTc[g.tc]||{w:0,l:0,d:0};o[g.r]++;});
+  const tcRows=Object.entries(byTc).sort((a,b)=>(b[1].w+b[1].l+b[1].d)-(a[1].w+a[1].l+a[1].d)).map(([k,o])=>{const n=o.w+o.l+o.d;return`<tr><td>${k}</td><td>${n}</td><td>${o.w} / ${o.l} / ${o.d}</td><td>${Math.round(100*o.w/n)}%</td></tr>`;}).join('');
+  const beaten=h.filter(g=>g.m==='a'&&g.r==='w').map(g=>g.b);
+  const bestBeat=beaten.length?Math.max(...beaten):null;
+  const bots={};h.filter(g=>g.m==='a').forEach(g=>{const o=bots[g.n]=bots[g.n]||{b:g.b,w:0,l:0,d:0};o[g.r]++;});
+  const botRows=Object.entries(bots).sort((a,b)=>b[1].b-a[1].b).slice(0,6).map(([k,o])=>`<tr><td>${k}</td><td>${o.b}</td><td>${o.w} / ${o.l} / ${o.d}</td></tr>`).join('');
+  const recent=h.slice(-10).reverse().map(g=>`<tr><td><span class="rd ${g.r}">${g.r.toUpperCase()}</span></td><td>${g.n}${g.b?` (${g.b})`:''}</td><td>${g.tc}</td><td>${g.mv} moves</td><td style="color:var(--muted)">${new Date(g.t).toLocaleDateString()}</td></tr>`).join('');
+  const avgMv=h.length?Math.round(h.reduce((a,g)=>a+g.mv,0)/h.length):0;
+  showModal(`<h2>📈 ${settings.nick}'s stats</h2>
+   <div class="stiles">
+    <div class="stile"><b>${tot}</b><span>Games</span></div>
+    <div class="stile"><b>${tot?Math.round(100*w/tot):0}%</b><span>Win rate</span></div>
+    <div class="stile"><b>${w} / ${l} / ${d}</b><span>W / L / D</span></div>
+    <div class="stile"><b>${ls.elo||1000}</b><span>Online Elo</span></div>
+    <div class="stile"><b>${pz.r}</b><span>Puzzle rating</span></div>
+    <div class="stile"><b>${ls.bestStreak||0}</b><span>Best win streak</span></div>
+    <div class="stile"><b>${ls.mates||0}</b><span>Checkmates</span></div>
+    <div class="stile"><b>${bestBeat||'—'}</b><span>Top bot beaten</span></div>
+    <div class="stile"><b>${ls.cards||0}</b><span>Cards played</span></div>
+    <div class="stile"><b>${avgMv||'—'}</b><span>Avg moves / game</span></div>
+    <div class="stile"><b>${pz.solved}</b><span>Puzzles solved</span></div>
+    <div class="stile"><b>${pz.best}</b><span>Best puzzle streak</span></div>
+   </div>
+   ${tcRows?`<h3 class="th">By time control</h3><table class="stbl"><tr><th>Mode</th><th>Games</th><th>W / L / D</th><th>Win%</th></tr>${tcRows}</table>`:''}
+   ${botRows?`<h3 class="th">Bots you've played</h3><table class="stbl"><tr><th>Bot</th><th>Elo</th><th>W / L / D</th></tr>${botRows}</table>`:''}
+   ${recent?`<h3 class="th">Recent games</h3><table class="stbl">${recent}</table>`:'<p style="color:var(--muted)">No games recorded yet. Play a game and your stats will appear here.</p>'}
+   <div class="btns"><button class="big" onclick="closeModal()">Close</button><button class="alt" onclick="if(confirm('Reset all your local stats and puzzle progress?')){localStorage.removeItem('unochess_stats');localStorage.removeItem('unochess_pz');showStats();}">Reset stats</button></div>`);
+}
+
+
+/* ---------------- puzzles ---------------- */
+const PUZZLES=[["r5kr/6b1/2p1p1p1/p1P2p1p/P4Pn1/1P4P1/3RP3/2RKBq2","b",1,"g4e3",742],["3rk3/1p2n2r/1Pp1b3/p1P2p1p/3b1Q2/1q2NP1B/8/2KR1R2","b",1,"b3b2",730],["7Q/6p1/p4k1p/7P/4PpP1/6b1/8/2q2B1K","b",1,"c1f1",639],["r3k2r/2Q3p1/p4p2/1b1ppP1p/6q1/8/3N4/1R2K2n","b",1,"g4e2",672],["1n3bnr/1pp1Bkpp/5p2/r2p4/8/4PN1b/P1PP4/RN1QKB1q","b",1,"h1f1",767],["r1b1kb1r/pp3pp1/3ppn2/qP5p/Pn1P1P1P/4B3/4P1P1/RN1QKBNR","b",1,"b4d3",765],["r4rk1/p3b2p/6b1/1N1q4/8/4K3/1n6/8","b",1,"d5d3",614],["r1bqk2r/1p3p2/n1pbp2p/3p1np1/P2P4/2PQBP1P/4PKP1/RN3BNR","b",1,"d6g3",790],["6r1/3kn1b1/1p6/pP1p4/P1pP4/2P1K2P/1B4q1/R6R","b",1,"g7h6",741],["8/7r/r4R2/1p2k2p/1P2PR2/4K3/8/8","w",1,"f4f5",625],["r1bk1bQ1/7R/np4B1/p1pP4/6n1/PP6/3NN3/q1B1K3","w",1,"g8f8",694],["3r3r/8/p3kp2/q1b1nR1B/Pp2N1Pp/1Pn4P/1Q6/1RB1K3","b",1,"d8d1",747],["r1bqk1n1/p3bp2/2p5/1p1pn1p1/2P3Pr/1P2P3/P2BN2P/RN1QKB1R","b",1,"e5d3",808],["6nr/6b1/4p2p/4PQpk/R2P4/5N1P/3N1P2/4K2R","w",1,"f5f7",690],["rnb3N1/1p3k2/3pp3/q1p2p1p/p1P2P1Q/2NPP2B/PP6/R3K1R1","w",1,"h4e7",777],["kr6/2Rnbr2/4R3/BB1p1p1p/P2PpP1P/1P2P3/8/4K3","w",1,"e6a6",760],["4k2r/8/8/p1p4p/P2q4/4b1PP/R7/1r1NK2b","b",1,"d4d1",712],["6r1/8/1p2kp2/1P2p2K/p1PpP3/P4r2/4B3/8","b",1,"f3h3",678],["8/4n3/3p2pk/p2n1q1p/P2QN2P/5PP1/8/4K2R","w",1,"d4h8",697],["r1b1k3/5pp1/1p3np1/p1p1K1P1/4P2r/1q6/3B1PB1/2R5","b",1,"b3e6",691],["8/Q4p2/b2pk3/2p1p1B1/P3q3/K7/R7/8","b",1,"e4b4",632],["b2k1b1r/p2pnBp1/8/7p/3nP3/5P2/P2B1P1P/2R1K2R","w",1,"d2a5",758],["r2k2r1/1p1b4/3B2p1/8/p1P1pP2/4P3/7R/3q1B1K","b",1,"d1f1",706],["qn5r/5k2/4b3/pP1R3p/1PK1nb2/7P/2P5/7R","b",1,"a8d5",663],["rk5B/1p6/8/p1Q4p/7b/1P6/P1P5/R4K2","w",1,"h8e5",702],["2kr1r2/p3n3/5n2/2p1pq1p/Pp6/1P1PK1P1/4N1B1/1RQ3R1","b",1,"d8d3",707],["1rb3k1/2p4p/5Q2/3Pp3/1r1qP3/2NB4/2PB4/4KR2","w",1,"f6f8",674],["7r/3kn3/4p1p1/p1p4p/K1b4P/8/8/5q2","b",1,"f1a1",679],["r1b1k1nr/1p3p2/2p1p1p1/P1bpNn1p/B4P2/P3P1qP/2PK4/RNBQ3R","b",1,"g3e3",790],["3qkr2/2pp4/2nb4/p1p1N3/P3n2P/4P1P1/6rB/R2K4","b",1,"f8f1",749],["rn2k2r/pp3p2/7p/2pK4/PbPNPPPP/2N5/3q4/7n","b",1,"d2d4",690],["3rk2r/5p2/1Q6/1P2p2p/p1P1P1b1/P5q1/8/5K2","b",1,"d8d1",715],["rn2k3/4pp2/2p4b/Np1pN3/pP1P1P2/2n3q1/P1QK4/R1B5","b",1,"h6f4",709],["Nn1qkbnr/pb2p2p/2p5/7p/P5P1/8/1Pp2P1P/R1B1KBNR","b",1,"d8d1",731],["3k4/8/8/2QpPRPp/2n4P/2PK2B1/1q2P1P1/8","b",1,"b2d2",711],["6r1/k1N1b2r/1pPp1p2/p2P1P1p/2P1P3/3BQ1P1/q7/1R2K2R","w",1,"e3b6",739],["5Q1R/1k6/1q2pn2/p2p4/Pp1P4/1P3N2/3N1P2/2R1K3","w",1,"f8a8",715],["2Q5/k5b1/4r3/8/P4P2/2N3P1/4N3/1R2K2R","w",1,"c8b7",622],["4k3/1b1pr3/3q2p1/P4pNp/Pp1P3P/2r3P1/3K1P2/R5R1","b",1,"d6d4",747],["5rr1/2Qb2p1/p4kq1/Pp4Np/1P5P/2P3PR/4R1K1/8","w",1,"c7e5",704],["r3k2r/p5p1/5p2/1b1ppP1p/3q3P/5P2/1PQN1n2/1RN1K2R","b",2,"d4e3 c1e2 e3e2",1205],["r3k2r/p5p1/5p2/1b1ppP1p/1P1q3P/5P2/2QN4/1RN1K2n","b",2,"d4e3 c1e2 e3e2",1177],["r1b1kb1r/p7/p1p1p1np/8/1P1pPP1q/P2P2N1/2PN2p1/R1BQK1R1","b",2,"h4g3 e1e2 g6f4",1199],["r2b4/3b1r2/p4k1P/3QN3/3P4/PPn1P3/6K1/R1B4R","w",2,"d5f7 f6g5 f7g6",1140],["1r3r2/3b1P1R/p2Pk3/b3P3/P3Q3/8/1P1N2P1/R3K3","w",2,"h7h6 e6f7 e4g6",1169],["5r2/3Q1P2/p2P1k2/b6R/P7/8/1r1N2P1/R3K3","w",2,"d7f5 f6g7 h5h7",1155],["5r2/4QP2/p2P3k/b5R1/P7/8/1r1N2P1/R3K3","w",2,"e7f6 h6h7 f6g7",1159],["1r6/1k1nbr2/4R3/BB1p1p1p/P2PpP1P/1P2P3/8/2R1K3","w",2,"c1c7 b7a8 e6a6",1157],["r4k2/2R3bQ/8/3Pp1p1/q7/3PPb2/3N1P1P/4KB1R","w",2,"h7g7 f8e8 g7h8",1192],["5rk1/2p3p1/3b3p/1p1q3P/4R1P1/8/1R3p2/6NK","b",2,"d5e4 g1f3 e4f3",1122],["6k1/2p3p1/3b3p/1p1q3P/4RrP1/8/R7/5qNK","b",2,"d5e4 a2g2 e4g2",1150],["r1b1r3/k2p3p/p2B2p1/P2B4/5P2/4P1KP/2R5/6N1","w",2,"c2c7 c8b7 c7b7",1164],["r2k2r1/1p1b4/3B2p1/8/p1P1pP2/4Pq2/6BR/7K","b",2,"f3d1 g2f1 d1f1",1177],["Nnb3nr/1p1p1k1p/2pb4/p5p1/P5q1/7P/1PPKP3/R1BQ1BNR","b",2,"g4d4 d2e1 d6g3",1238],["Nnb3nr/1p1p1k1p/2p5/p3b1p1/P3K3/6qP/1PP1P3/R1BQ1BNR","b",2,"g8f6 e4f5 d7d6",1255],["2Q5/4k3/r1p1P3/p2p4/q4B2/7P/1P6/6KR","w",2,"c8d7 e7f8 d7f7",1154],["1rb5/2p3kp/5b2/3Pp3/1r1qP3/2NB1Q2/2PB4/4KR2","w",2,"f3f6 g7g8 f6f8",1181],["rn2k2r/ppp2p2/7p/8/PbP1PPnP/2N5/1P3qP1/R2K2NR","b",2,"g4e3 d1c1 f2c2",1216],["3k4/8/qn6/2QpP1Pp/7P/2P3B1/4P1P1/4KR2","w",2,"f1f8 d8d7 c5d6",1165],["3k4/8/8/2QpPRPp/2n4P/2P3B1/2K1P1P1/q7","b",2,"a1b2 c2d3 b2d2",1108],["rn1q1b1r/1p3pp1/2pN1k2/p6p/3N1B1P/3Q4/PPP3P1/R3KB1R","w",2,"d3f5 f6e7 f5f7",1206],["2b1kb1Q/1r1n3R/1p2p3/p2pPpN1/P2P4/1PP3P1/3KB3/1R6","w",2,"e2h5 e8d8 g5e6",1185],["3k4/p6r/5r2/RPp2B1P/3p1Q1P/7K/8/8","w",2,"f4b8 d8e7 a5a7",1088],["1rk5/R1Br4/8/2P4p/1p2R2P/1P4P1/3Q4/4K3","w",2,"e4e8 d7d8 e8d8",1085],["r3k3/4nr2/2p4b/p1N3p1/1Pq1p3/4P3/1B1K4/3R4","b",2,"f7f2 d2e1 c4e2",1178],["r2nk1nR/4q1P1/2b1p3/3pNp2/1P6/2PBP1N1/1B1Q4/1R3K2","w",2,"h8g8 e7f8 g7f8q",1157],["5k2/5p2/1p2p1p1/p1b1n1P1/P1bq4/7r/8/RK1B4","b",2,"d4d1 b1b2 c5d4",1114],["8/8/r1pp3Q/p1k5/P1p1P3/8/1P1PN3/n1BK4","w",2,"h6e3 c5b4 e3a3",1148],["rnbqk2r/1ppp3p/3b3Q/p3p3/2BP4/4P3/PPP3PP/RNB1K1NR","w",2,"h6h5 e8f8 h5f7",1228],["4k3/4n3/2N1b3/3p2b1/Bp1Pp3/4r3/2K4p/7r","b",2,"e3e2 c2b3 h1b1",1123],["r3kb2/4n3/7r/p2p2p1/3Bp3/2PnP2P/2KNQ3/q5NR","b",2,"a1b2 c2d1 b2c1",1185],["5k1r/3nN2p/1p2b1pb/p1p2q2/2P1pp1B/1P1P3P/PQ6/3RK2R","w",2,"b2h8 f8f7 h8g8",1182],["3Q4/2N2k1p/8/5pPp/8/6n1/P6P/R1B1K2R","w",2,"d8e8 f7g7 c7e6",1099],["5k2/2NQ4/7p/5pPp/8/6P1/P7/R1B1K2R","w",2,"c7e6 f8g8 d7g7",1092],["r1b2r2/2k2qpp/p7/3p1n2/1p2pPKQ/7P/PPPNB3/R1B3R1","b",2,"f7g6 h4g5 h7h5",1202],["r3kb2/3npp2/2p3p1/5b2/pP1P1P1q/P3BK2/8/2RB3r","b",2,"h1f1 e3f2 h4f2",1196],["8/p2Q1p2/qp3Pkp/8/P2PN2P/3PB3/1P6/R4KNR","w",2,"d7g4 g6h7 g4g7",1128],["8/p2Q1p1k/qp3P1p/7P/P2PN3/3PB3/1P6/R4KNR","w",2,"d7f7 h7h8 f7g7",1128],["6k1/1b2p3/2p1P1p1/5p1p/5PnP/6r1/3K4/7r","b",2,"h1h2 d2c1 g3g1",1142],["1q3b1r/1p1npbp1/r4p1n/p2k1P1p/P2P4/1PQ3P1/3NN2P/R1B1KB1R","w",2,"c3c4 d5d6 d2e4",1226],["r3k2r/p5p1/5p2/1b1ppP1p/3q3P/3n1P2/1PQN4/1RNK3R","b",3,"d3f2 d1e1 d4e3 c1e2 e3e2",1653],["r1bqkb1r/p7/p1p1p1np/8/1P1pPP2/P2P4/2PNN1p1/R1BQK1R1","b",3,"d8h4 e2g3 h4g3 e1e2 g6f4",1689],["5rk1/3nb3/6p1/2PpP2p/3NpPbP/q1P3P1/8/1K2BR2","b",3,"f8b8 d4b5 b8b5 b1c2 a3b2",1672],["5rk1/3n4/6p1/2bpP2p/3NpPbP/q1P3P1/8/1K2B1R1","b",3,"f8b8 d4b5 b8b5 b1c2 a3b2",1667],["r5k1/3n4/6p1/2bpP2p/3NpPbP/2P3P1/1K4R1/3qB3","b",3,"a8b8 d4b5 b8b5 b2a2 d1a4",1673],["rnb4r/p1k1Pp1p/3N3q/1pppQ3/8/3P1N1B/PPP4P/R3K2R","w",3,"d6e8 c7b7 e5c7 b7a6 h3c8",1745],["r2q1b2/ppp1k3/6Q1/3p3R/6n1/2N1P1p1/1P6/6K1","w",3,"h5h7 f8g7 h7g7 e7f8 g6f7",1665],["5r2/4QPk1/p2P4/b6R/P7/8/1r1N2P1/R3K3","w",3,"h5g5 g7h8 e7f8 h8h7 f8g7",1641],["4k3/6p1/1n1p4/5P2/1P1P4/2PKB3/6r1/1r2b2b","b",3,"b1d1 d3e4 g2g3 e4f4 g7g5",1647],["5r2/3b1pk1/6p1/3n4/P2P3P/1P3N2/4qbK1/5R2","b",3,"d5f4 g2h2 f2g3 h2g3 f4h5",1614],["5rk1/2p3p1/3b3p/1p1q3P/6P1/5p2/1R6/4R1NK","b",3,"f3f2 e1e4 d5e4 g1f3 e4f3",1636],["3rkb2/2p5/1p1p4/p7/1P1PN1Q1/7P/P7/R3K2R","w",3,"g4e6 f8e7 e4f6 e8f8 e6g8",1648],["rkb1r3/3pB2p/p5p1/P2B4/5P2/4P1KP/2R5/6N1","w",3,"e7d6 b8a7 c2c7 c8b7 c7b7",1650],["Nnb4r/1p3k2/5n2/p3b1pp/P1K1P3/7P/1PP2q2/R1B2BNR","b",3,"f2c2 c4b5 c2b3 b5a5 b8c6",1678],["Nnb4r/qp3k2/5n2/p3b1pp/P1K1P3/7P/1PP5/6RR","b",3,"a7d4 c4b5 c8d7 b5a5 d4c5",1679],["k5r1/2p1b2r/1pPp1p2/pN1P1P1p/2P1P3/3BQ1P1/q7/1R2K2R","w",3,"b5c7 a8b8 e3b6 b8c8 b6b8",1671],["5Q1R/8/1qk1pn2/p2p4/Pp1P4/1P3N2/3N1P2/R3K3","w",3,"f3e5 c6b7 f8c8 b7a7 c8a8",1668],["rnbqkb1r/pp1p3p/2p1p3/3nPp2/P2P2Q1/2N3P1/1PP2P1P/R1B1KBNR","w",3,"g4h5 e8e7 c1g5 d5f6 g5f6",1780],["rnbqkb1r/1p1p3p/p1p1p3/3nPp2/P2P4/2N2QP1/1PP2P1P/R1B1KBNR","w",3,"f3h5 e8e7 c1g5 d5f6 g5f6",1758],["rnbq1b2/1p2k3/p2pp3/3pPp1Q/P2P4/6P1/1PP1BP1P/R3K1NR","w",3,"h5h7 f8g7 h7g7 e7e8 e2h5",1707],["r1bq1b2/1p1nk3/p2pp3/3pPp1Q/P2P3P/6P1/1PP1BP2/R3K1NR","w",3,"h5h7 f8g7 h7g7 e7e8 e2h5",1752],["r1bq1b2/1p1nk3/3pp3/p2pPp1Q/P2P1P1P/6P1/1PP1B3/R3K1NR","w",3,"h5h7 f8g7 h7g7 e7e8 e2h5",1696],["3k4/r1p5/6p1/2P1pp2/3n4/2QP4/5q2/1K3B2","b",3,"f2f1 c3e1 f1d3 b1b2 d3c2",1626],["8/4nk2/1q3n2/RB1p4/6pr/1r4P1/6R1/5K2","b",3,"h4h1 g2g1 b6g1 f1e2 g1e3",1601]];
+const PZ=()=>{try{return Object.assign({r:800,solved:0,failed:0,streak:0,best:0,done:[]},JSON.parse(localStorage.getItem('unochess_pz')||'{}'));}catch(e){return{r:800,solved:0,failed:0,streak:0,best:0,done:[]};}};
+const PZsave=p=>{try{localStorage.setItem('unochess_pz',JSON.stringify(p));}catch(e){}};
+let puz=null;
+const noCastle={K:false,Q:false,k:false,q:false};
+function puzzleModal(){
+  const p=PZ(),cnt=n=>PUZZLES.filter(x=>x[2]===n).length;
+  showModal(`<h2>🧩 Puzzles</h2><p>Find the checkmate. Play the best move each time — the opponent answers automatically. Cards are off in puzzles.</p>
+   <div class="stiles"><div class="stile"><b>${p.r}</b><span>Rating</span></div><div class="stile"><b>${p.solved}</b><span>Solved</span></div><div class="stile"><b>${p.streak}</b><span>Streak</span></div><div class="stile"><b>${p.best}</b><span>Best streak</span></div></div>
+   <div class="btns"><button class="big" onclick="startPuzzle(0)">▶ Next puzzle (rated)</button></div>
+   <div class="btns"><button class="alt" onclick="startPuzzle(1)">Mate in 1 (${cnt(1)})</button><button class="alt" onclick="startPuzzle(2)">Mate in 2 (${cnt(2)})</button><button class="alt" onclick="startPuzzle(3)">Mate in 3 (${cnt(3)})</button><button class="alt" onclick="closeModal()">Cancel</button></div>`);
+}
+function startPuzzle(kind){
+  const p=PZ();let pool=PUZZLES.map((x,i)=>i).filter(i=>!kind||PUZZLES[i][2]===kind);
+  let fresh=pool.filter(i=>!p.done.includes(i));
+  if(!fresh.length){p.done=p.done.filter(i=>!pool.includes(i));PZsave(p);fresh=pool;}
+  fresh.sort((a,b)=>Math.abs(PUZZLES[a][4]-p.r)-Math.abs(PUZZLES[b][4]-p.r));
+  const id=fresh[Math.floor(Math.random()*Math.min(5,fresh.length))],pu=PUZZLES[id];
+  gen++;aiBusy=false;over=null;hint=null;leaveNet();mode='puzzle';
+  ME=pu[1]==='w'?'white':'black';AI=opp(ME);
+  NAMES[ME]=settings.nick;NAMES[AI]='Puzzle';RATING[ME]=p.r;RATING[AI]=pu[4];
+  st=freshState();st.board=parseFEN(pu[0]);st.castling=Object.assign({},noCastle);st.ep=null;st.turn=ME;st.hands={white:[],black:[]};st.lastMove=null;
+  const clk=Infinity;clock={white:clk,black:clk,last:performance.now()};
+  ui={sel:null,pending:null,handSel:null,cardMode:false,tab:'review',hover:null,pzHint:null};
+  puz={id,n:pu[2],sol:pu[3].split(' '),step:0,failed:false,done:false,msg:''};
+  closeModal();render();
+}
+const pzPos=()=>({board:st.board,castling:Object.assign({},noCastle),ep:null});
+const uciOf=m=>sqName(m.from)+sqName(m.to);
+function pzWinning(pos,att,n,first){
+  const def=opp(att),out=[];
+  for(const m of legalMoves(pos,att)){
+    const np=applyMove(pos,m,'q'),np2={board:np.board,castling:pos.castling,ep:null},chk=inCheck(np.board,def);
+    if(first&&n>=2&&!chk)continue;
+    const reps=legalMoves(np2,def);
+    if(!reps.length){if(chk)out.push(m);continue;}
+    if(n===1)continue;
+    let ok=true;for(const r of reps){const a=applyMove(np2,r,'q');if(!pzWinning({board:a.board,castling:pos.castling,ep:null},att,n-1,true).length){ok=false;break;}}
+    if(ok)out.push(m);
+  }
+  return out;
+}
+function pzFail(why){
+  if(puz.failed)return;puz.failed=true;
+  const p=PZ(),pr=PUZZLES[puz.id][4],exp=1/(1+Math.pow(10,(pr-p.r)/400)),d=Math.round(32*exp);
+  p.r=Math.max(100,p.r-d);p.failed++;p.streak=0;PZsave(p);RATING[ME]=p.r;puz.delta=-d;
+}
+function puzzleMove(mv,promo){
+  if(!puz||puz.done)return;
+  const remaining=Math.ceil((puz.sol.length-puz.step)/2),exp=puz.sol[puz.step];
+  let ok=uciOf(mv)===exp.slice(0,4);
+  if(!ok){
+    if(remaining===1){const np=applyMove(st,mv,promo||'q');ok=inCheck(np.board,AI)&&legalMoves({board:np.board,castling:noCastle,ep:null},AI).length===0;}
+    else if(puz.step>0)ok=pzWinning(pzPos(),ME,remaining,true).some(m=>m.from===mv.from&&m.to===mv.to);
+  }
+  if(!ok){
+    sfx('bad');toast('Not the winning move — try again','bad');pzFail();
+    puz.msg='That wasn\'t it. Look for forcing moves: checks and captures.';ui.sel=null;ui.pzHint=null;render();return;
+  }
+  const wasCap=!!(mv.cap||mv.ep),np=applyMove(st,mv,promo||'q');
+  st.board=np.board;st.castling=Object.assign({},noCastle);st.ep=null;st.lastMove={from:mv.from,to:mv.to};
+  sfx(wasCap?'cap':'move');ui.sel=null;ui.pzHint=null;puz.msg='';
+  const followed=uciOf(mv)===exp.slice(0,4);
+  puz.step++;st.turn=AI;
+  const mated=inCheck(st.board,AI)&&legalMoves(st,AI).length===0;
+  if(mated||puz.step>=puz.sol.length){render();setTimeout(()=>puzzleSolved(),350);return;}
+  render();
+  const g=gen;
+  setTimeout(()=>{
+    if(g!==gen||!puz)return;
+    let rm=null;const reps=legalMoves(st,AI);
+    if(followed){const e=puz.sol[puz.step];rm=reps.find(m=>uciOf(m)===e.slice(0,4));}
+    if(!rm)rm=reps[0];
+    const cap=!!(rm.cap||rm.ep),a=applyMove(st,rm,'q');
+    st.board=a.board;st.castling=Object.assign({},noCastle);st.ep=null;st.lastMove={from:rm.from,to:rm.to};
+    sfx(cap?'cap':'move');puz.step++;st.turn=ME;render();
+  },520);
+}
+function puzzleSolved(){
+  puz.done=true;over={winner:ME,reason:'Checkmate'};
+  const p=PZ();if(!p.done.includes(puz.id))p.done.push(puz.id);p.solved++;
+  let delta=0;
+  if(!puz.failed){const pr=PUZZLES[puz.id][4],exp=1/(1+Math.pow(10,(pr-p.r)/400));delta=Math.max(1,Math.round(32*(1-exp)));p.r+=delta;p.streak++;p.best=Math.max(p.best,p.streak);}
+  PZsave(p);RATING[ME]=p.r;sfx('win');render();
+  showModal(`<h2>✅ Puzzle solved!</h2><p style="font-size:16px">${puz.failed?'Solved after a mistake or hint — no rating change.':`Clean solve! <b style="color:var(--green)">+${delta}</b> rating`}</p>
+   <p style="color:var(--muted)">Puzzle rating <b style="color:#fff">${p.r}</b> · streak <b style="color:#fff">${p.streak}</b> · solved <b style="color:#fff">${p.solved}</b></p>
+   <div class="btns"><button class="big" onclick="startPuzzle(0)">Next puzzle</button><button class="alt" onclick="closeModal()">View board</button><button class="alt" onclick="newGame()">Back to game</button></div>`);
+}
+function puzzleHint(){
+  if(!puz||puz.done||st.turn!==ME)return;
+  const e=puz.sol[puz.step];const f=e.slice(0,2);
+  const from=FILES.indexOf(f[0])+(8-+f[1])*8;
+  pzFail();ui.pzHint=from;ui.sel=from;puz.msg='Hint: move the highlighted piece. (No rating gain for this puzzle.)';render();
+}
+function puzzleSkip(){if(!puz)return;if(!puz.done)pzFail();startPuzzle(0);}
+function puzzlePanel(){
+  const p=PZ(),pu=PUZZLES[puz.id],left=Math.ceil((puz.sol.length-puz.step)/2);
+  return`<div class="box2"><h4><span>Puzzle</span><span>Rating ${pu[4]}</span></h4>
+   <div class="row"><span>Goal</span><b>Mate in ${puz.n}</b></div>
+   <div class="row"><span>You play</span><b>${ME==='white'?'White':'Black'}</b></div>
+   <div class="row"><span>Moves left</span><b>${puz.done?0:left}</b></div>
+   <p style="margin:8px 0 0;font-size:13px;color:${puz.msg?'#ffb3b3':'var(--muted)'}">${puz.msg||(puz.done?'Solved!':'Find the move that forces checkmate.')}</p></div>
+   <div class="box2"><h4><span>Your puzzle stats</span></h4>
+   <div class="row"><span>Rating</span><b>${p.r}</b></div><div class="row"><span>Solved / failed</span><b>${p.solved} / ${p.failed}</b></div>
+   <div class="row"><span>Streak (best)</span><b>${p.streak} (${p.best})</b></div></div>`;
+}
+
 /* ---------------- bots by Elo ---------------- */
 const BOTS=[
  ['Rookie Rae',400,'Just learned how the pieces move.'],['Pawn Pete',600,'Loves pushing pawns, hates thinking ahead.'],
@@ -630,6 +801,8 @@ function botModal(){
   _botPick=botElo();
   const cards=BOTS.map(b=>`<button class="botc" data-e="${b[1]}" onclick="pickBot(${b[1]})"><b>${b[0]}</b><span>${b[1]}</span><small>${b[2]}</small></button>`).join('');
   showModal(`<h2>Choose your opponent</h2><p>The higher the Elo, the stronger the bot.</p><div class="botgrid">${cards}</div>
+   <h3 class="th" style="margin:8px 0 0;font-size:13px;color:var(--gold);text-transform:uppercase;letter-spacing:.8px">Time control</h3>
+   <div class="tcrow">${TCS.map(t=>`<button data-id="${t[0]}" class="${tcCur()[0]===t[0]?'on':''}" onclick="pickTc('${t[0]}')">${t[2]}<small>${t[1]}</small></button>`).join('')}</div>
    <div class="set" style="border:0"><span>Custom Elo: <b id="botval">${_botPick}</b></span><input id="botrange" type="range" min="300" max="2800" step="50" value="${_botPick}" oninput="pickBot(+this.value,true)" style="width:55%"></div>
    <div class="btns"><button class="big" onclick="startBot()">Play vs <span id="botnm">${botName(_botPick)}</span></button><button class="alt" onclick="closeModal()">Cancel</button></div>`);
   markBot();
@@ -661,7 +834,7 @@ function newGame(){
   NAMES.white=settings.nick;NAMES.black=botName(botElo());RATING.white=myLocalElo();
   RATING.black=botElo();
   st=freshState();
-  clock={white:settings.time,black:settings.time,last:performance.now()};
+  const tcb=tcCur()[3]||Infinity;clock={white:tcb,black:tcb,last:performance.now()};
   ui={sel:null,pending:null,handSel:null,cardMode:ui?ui.cardMode:true,tab:ui?ui.tab:'review',hover:null};
   closeModal();
   const bb=$('bubble');if(bb)bb.classList.remove('show');
@@ -841,6 +1014,7 @@ function blockedToast(){toast(`That would be checkmate — but you still hold ${
 /* ---- committing a chess move ---- */
 function fmtEval(cp){if(Math.abs(cp)>50000)return cp>0?'M+':'M−';const v=cp/100;return(v>=0?'+':'')+v.toFixed(2);}
 function commitMove(mv,promoTo){
+  if(mode==='puzzle'){puzzleMove(mv,promoTo);return;}
   const side=st.turn,e=opp(side);
   if(st.hands[side].length===1&&!st.calledUno[side]){
     drawCards(side,2);st.chaos+=1;
@@ -888,6 +1062,7 @@ function commitMove(mv,promoTo){
     }
   }
   hint=null;ui.sel=null;ui.handSel=null;ui.pending=null;
+  if(mode==='ai'&&tcCur()[4]&&isFinite(clock[side]))clock[side]+=tcCur()[4];
   clock.last=performance.now();
   if(mode==='online')publishState();
   startTurnFlow();
@@ -992,7 +1167,7 @@ function themesHTML(){
 }
 
 /* ---------------- premove ---------------- */
-const canPre=()=>settings.premove!==false&&!over&&st&&!ui.pending&&st.turn!==ME;
+const canPre=()=>mode!=='puzzle'&&settings.premove!==false&&!over&&st&&!ui.pending&&st.turn!==ME;
 function preTargets(from){return pseudo(st,ME).filter(m=>m.from===from).map(m=>m.to);}
 function preClick(i){
   const pr=ui.pre,p=st.board[i];
@@ -1116,7 +1291,7 @@ function shareGame(){
 /* ---------------- rendering ---------------- */
 const GLYPH={k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
 const activeLabel=()=>st.activeKind==='num'?`${st.activeColor.toUpperCase()} ${st.activeNumber}`:st.activeKind==='wild'||st.activeKind==='wild4'||st.activeKind==='ultra'?`${st.activeColor.toUpperCase()} (${KIND_NAME[st.activeKind]})`:`${st.activeColor.toUpperCase()} ${KIND_NAME[st.activeKind].toUpperCase()}`;
-const fmtClock=s=>{s=Math.max(0,s);const m=Math.floor(s/60),x=Math.floor(s%60);return`${m}:${String(x).padStart(2,'0')}`;};
+const fmtClock=s=>{if(!isFinite(s))return'∞';s=Math.max(0,s);const m=Math.floor(s/60),x=Math.floor(s%60);return`${m}:${String(x).padStart(2,'0')}`;};
 const FXI={surge:'⚡',lock:'🔒',shield:'🛡',swap:'⇄'};
 
 function renderBoard(){
@@ -1153,6 +1328,11 @@ function renderBoard(){
   $('board').innerHTML=h;
 }
 function playerBar(side,el){
+  if(mode==='puzzle'&&puz){
+    const me=side===ME;
+    $(el).innerHTML=`<div class="avatar" style="background:${me?'#3d7fc4':'#b3452e'}">${me?NAMES[ME].charAt(0).toUpperCase():'🧩'}</div><div><div class="pname">${me?NAMES[ME]:'Puzzle'} <span>(${RATING[side]})</span></div></div>${me?`<div class="status">${statusText()}</div>`:''}`;
+    return;
+  }
   const top=side===AI,hand=st.hands[side].length,turn=st.turn===side&&!over;
   const av=top?'background:#b3452e':'background:#3d7fc4';
   const mini=Array.from({length:Math.min(hand,12)}).map(()=>'<i></i>').join('');
@@ -1165,6 +1345,7 @@ function playerBar(side,el){
    <div class="clock ${turn?'on':''} ${clk<30&&mode==='ai'?'low':''}" id="clk-${side}">${mode==='online'?(turn?'▶ turn':'wait'):fmtClock(clk)}</div>`;
 }
 function statusText(){
+  if(mode==='puzzle'&&puz)return puz.done?'<b>Solved!</b>':st.turn!==ME?'…':`<b>${ME==='white'?'White':'Black'} to move</b> — mate in ${puz.n}`;
   if(over)return'<b>Game over</b>';
   if(aiBusy)return`${NAMES[AI]} is thinking…`;
   if(mode==='online'&&!over&&st.turn!==ME)return`Waiting for <b>${NAMES[AI]}</b>…`;
@@ -1179,6 +1360,11 @@ function statusText(){
   return`Your move · optional card · <b>checkmate unlocks at 0 cards</b>${st.hands[ME].length?` (${st.hands[ME].length} left)`:''}`;
 }
 function renderTable(){
+  if(mode==='puzzle'&&puz){
+    $('piles').innerHTML=`<div class="pzinfo"><b>Mate in ${puz.n}</b><br>${ME==='white'?'White':'Black'} to move · rated ${PUZZLES[puz.id][4]}</div>`;
+    $('controls').innerHTML=`<button class="cbtn pass" onclick="puzzleHint()">💡 Hint</button><button class="cbtn pass" onclick="puzzleSkip()">Skip</button><button class="cbtn pass" onclick="newGame()">Exit</button>`;
+    return;
+  }
   const top=st.discardPile[st.discardPile.length-1];
   const needCall=(st.hands[ME].length===1&&!st.calledUno[ME])||(aiBusy&&st.hands[AI].length===1&&!st.calledUno[AI]);
   $('piles').innerHTML=`<div class="pilerow">
@@ -1197,6 +1383,7 @@ function renderTable(){
 function toggleCards(){ui.cardMode=!ui.cardMode;ui.handSel=null;render();}
 function playSelected(){const c=st.hands[ME].find(x=>x.id===ui.handSel);if(c)startCard(c);}
 function renderHand(){
+  if(mode==='puzzle'){const h=$('hand');h.innerHTML='';h._key=null;return;}
   const el=$('hand'),hand=st.hands[ME],n=hand.length,w=el.clientWidth||420;
   const step=Math.min(56,(w-(settings.device==='mobile'?150:90))/Math.max(1,n-1));
   const active=canAct()&&ui.cardMode&&!st.cardPlayedThisTurn&&!st.bonusMove&&!ui.pending;
@@ -1233,6 +1420,7 @@ function logHTML(){
 }
 function material(){const m={white:0,black:0};st.board.forEach(p=>{if(p)m[sideOf(p)]+=VAL[p.toLowerCase()]/100;});return m;}
 function renderPanel(){
+  if(mode==='puzzle'&&puz){$('tabs').innerHTML='';$('pbody').innerHTML=puzzlePanel();return;}
   const tabs=[['review','Review'],['analysis','Analysis'],['cards','Cards Log'],['rules','Rules & Combos']];
   $('tabs').innerHTML=tabs.map(t=>`<button class="tab ${ui.tab===t[0]?'on':''}" onclick="setTab('${t[0]}')">${t[1]}</button>`).join('');
   const ev=evalPos(st.board),pct=50+50*Math.tanh(ev/400),chaos=Math.min(100,st.chaos*6);
@@ -1352,6 +1540,10 @@ async function recordGame(winner){
     const k=(net.opp&&net.opp.name)||'?';ls.opps=ls.opps||{};
     (ls.opps[k]=ls.opps[k]||{w:0,l:0,d:0})[res===1?'w':res===0?'l':'d']++;
   }
+  {const myMoves=st.gameLog.filter(x=>x.side===ME).length,myCards=st.cardLog.filter(x=>x.side===ME&&!/catch/i.test(x.text)).length;
+   ls.hist=(ls.hist||[]).concat([{t:Date.now(),r:res===1?'w':res===0?'l':'d',m:online?'o':'a',b:online?((net&&net.oppRating)||null):botElo(),n:online?((net&&net.opp&&net.opp.name)||'Online'):botName(botElo()),tc:online?'Online':tcCur()[1],mv:myMoves,c:myCards,mate:res===1&&over&&over.reason==='Checkmate'}]).slice(-200);
+   ls.cards=(ls.cards||0)+myCards;ls.moves=(ls.moves||0)+myMoves;
+   ls.cur=res===1?(ls.cur||0)+1:0;ls.bestStreak=Math.max(ls.bestStreak||0,ls.cur);if(res===1&&over&&over.reason==='Checkmate')ls.mates=(ls.mates||0)+1;}
   try{localStorage.setItem('unochess_stats',JSON.stringify(ls));}catch(e){}
   if(online&&net&&net.type==='peer')reportGlobal(res);
   if(!dbh||!userId)return;
@@ -1575,7 +1767,7 @@ function settingsHTML(){
   <div class="set"><span>Layout</span><select onchange="chooseDeviceQuiet(this.value)"><option value="pc" ${settings.device!=='mobile'?'selected':''}>PC</option><option value="mobile" ${settings.device==='mobile'?'selected':''}>Mobile</option></select></div>
   <div class="set"><span>Username (shown online &amp; on the leaderboard)</span><input id="nickIn" maxlength="16" value="${settings.nick}" onchange="setNick(this.value)" style="background:#1f1e1b;color:#fff;border:1px solid #555;border-radius:6px;padding:5px 8px;width:140px"></div>
   <div class="set"><span>Bot opponent: <b>${botName(botElo())}</b> · Elo ${botElo()}</span><button class="alt" style="background:#45423d;border:0;border-radius:8px;padding:8px 14px;font-weight:700" onclick="botModal()">Choose bot</button></div>
-  <div class="set"><span>Time control (next game)</span><select onchange="settings.time=+this.value;saveSettings()">${[180,300,600,900].map(s=>`<option value="${s}" ${settings.time==s?'selected':''}>${s/60} min</option>`).join('')}</select></div>
+  <div class="set"><span>Time control: <b>${tcCur()[1]} ${tcCur()[2]}</b></span><button class="alt" style="background:#45423d;border:0;border-radius:8px;padding:8px 14px;font-weight:700" onclick="botModal()">Change</button></div>
   <div class="set"><span>Premoves (queue a move on the opponent's turn; right-click or tap it to cancel)</span><input type="checkbox" ${settings.premove!==false?'checked':''} onchange="settings.premove=this.checked;if(!this.checked){ui.pre=null;ui.preSel=null;}saveSettings();renderBoard()"></div>
   <div class="set"><span>Board, pieces &amp; background</span><button class="alt" style="background:#45423d;border:0;border-radius:8px;padding:8px 14px;font-weight:700" onclick="showModal(themesHTML())">🎨 Themes</button></div>
   <div class="set"><span>Auto-queen promotion</span><input type="checkbox" ${settings.autoQueen?'checked':''} onchange="settings.autoQueen=this.checked;saveSettings()"></div>
@@ -1590,6 +1782,8 @@ document.querySelector('.rail').addEventListener('click',e=>{
   else if(a==='review'){ui.tab=ui.tab==='review'?'analysis':'review';renderPanel();}
   else if(a==='online')showOnline();
   else if(a==='leaderboard')showLeaderboard();
+  else if(a==='puzzles')puzzleModal();
+  else if(a==='stats')showStats();
   else if(a==='sound'){settings.sound=!settings.sound;saveSettings();render();}
   else if(a==='settings')showModal(settingsHTML());
 });

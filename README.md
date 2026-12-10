@@ -33,6 +33,12 @@ No install, no account. On first visit you pick **Mobile** or **PC** (this sets 
 
 **Themes:** Settings → 🎨 Themes lets you change the board colours, piece style and page background. Your choice is remembered.
 
+**Puzzles (🧩):** 104 checkmate puzzles (mate in 1, 2 and 3), each verified by the game's own engine. You get a puzzle rating that goes up for clean solves and down for mistakes or hints.
+
+**Stats (📈):** your record, win rate, streaks, checkmates, cards played, results by time control and bot, and recent games. Stored on your device.
+
+**Time controls:** Bullet (1+0, 2+1), Blitz (3+0, 3+2, 5+0), Rapid (10+0, 15+10), Classical (30+0) or no clock. Pick one when you choose your bot.
+
 ## Modes
 
 - **Vs bot:** pick an opponent by Elo, from Rookie Rae (400) to Titan (2600), or set any Elo from 300 to 2800 with the slider. The higher the Elo, the stronger and more accurate the bot.
