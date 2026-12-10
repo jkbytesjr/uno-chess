@@ -191,7 +191,18 @@ button{font:inherit;color:inherit;cursor:pointer}
 .rd.w{background:#81b64c}.rd.l{background:#e5383b;color:#fff}.rd.d{background:#a6a39c}
 .pzinfo{font-size:13px;line-height:1.5;padding:4px 2px;min-width:0;flex:1}
 .pzinfo b{font-size:16px;color:var(--gold)}
-body.mobile .rbtn[data-act=review],body.mobile .rbtn[data-act=sound]{display:none}
+body.mobile .rbtn[data-act=review],body.mobile .rbtn[data-act=sound],body.mobile .rbtn[data-act=help]{display:none}
+
+.tut{min-height:300px;display:flex;flex-direction:column}
+.tut .vis{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;justify-content:center;background:#262522;border-radius:12px;padding:16px 10px;margin:8px 0 12px;min-height:120px}
+.tut .vis .ucard{--cw:62px;--ch:90px}
+.tut .vis .cap{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--muted);text-align:center;max-width:90px}
+.tut p,.tut li{font-size:14.5px;line-height:1.5;margin:4px 0}
+.tut ul{padding-left:20px;margin:6px 0}
+.tdots{display:flex;gap:6px;justify-content:center;margin-top:12px}
+.tdots i{width:8px;height:8px;border-radius:50%;background:#555}.tdots i.on{background:var(--green)}
+.big-emoji{font-size:54px;line-height:1}
+video.intro{width:100%;border-radius:10px;background:#000;max-height:60vh}
 /* premove + themes */
 .sq.pre::before{content:"";position:absolute;inset:0;background:rgba(214,48,49,.55)}
 .dot.pre{background:rgba(214,48,49,.55)}
@@ -264,6 +275,7 @@ body.mobile .log{max-height:none}
     <button class="rbtn" data-act="puzzles"><i>🧩</i>Puzzles</button>
     <button class="rbtn" data-act="leaderboard"><i>🏆</i>Ranks</button>
     <button class="rbtn" data-act="stats"><i>📈</i>Stats</button>
+    <button class="rbtn" data-act="help"><i>❓</i>Help</button>
     <button class="rbtn sp" data-act="sound" id="soundBtn"><i>🔊</i>Sound</button>
     <button class="rbtn" data-act="settings"><i>⚙️</i>Settings</button>
   </nav>
@@ -782,6 +794,52 @@ function puzzlePanel(){
    <div class="box2"><h4><span>Your puzzle stats</span></h4>
    <div class="row"><span>Rating</span><b>${p.r}</b></div><div class="row"><span>Solved / failed</span><b>${p.solved} / ${p.failed}</b></div>
    <div class="row"><span>Streak (best)</span><b>${p.streak} (${p.best})</b></div></div>`;
+}
+
+
+/* ---------------- tutorial ---------------- */
+const TUT_STEPS=[
+ ()=>`<h2>Welcome to UNO Chess 👋</h2><div class="vis"><span class="big-emoji">♞</span><span class="big-emoji">🃏</span></div>
+   <p>It's <b>normal chess</b> with <b>optional UNO cards</b>. Win by <b>checkmate</b> — there are no other wins.</p>
+   <p>This quick guide takes about a minute.</p><div class="btns" style="margin-top:6px"><button class="alt" onclick="watchIntro()">▶ Watch the intro video</button></div>`,
+ ()=>`<h2>1 · Chess moves</h2><div class="vis"><span class="big-emoji">♔♕♖♗♘♙</span></div>
+   <p>All the usual rules apply: castling, en passant and promotion.</p>
+   <ul><li><b>Click</b> a piece, then a highlighted square — or <b>drag</b> it.</li><li>Checkmate the enemy king to win.</li></ul>`,
+ ()=>`<h2>2 · Your turn</h2><div class="vis">${cardHTML({color:'Blue',kind:'num',n:3})}<span class="big-emoji">➜</span><span class="big-emoji">♞</span></div>
+   <p>Every turn has two optional-then-required steps:</p>
+   <ul><li><b>Optional:</b> play <b>one</b> UNO card from your hand (or draw 1 instead).</li><li><b>Required:</b> make your chess move.</li></ul>
+   <p>A card must match the <b>colour</b> or <b>number/symbol</b> of the top card on the discard pile (or be a Wild). Matching cards light up.</p>`,
+ ()=>`<h2>3 · Number cards</h2><div class="vis"><div class="cap">${cardHTML({color:'Red',kind:'num',n:2})}2 moves</div><div class="cap">${cardHTML({color:'Blue',kind:'num',n:5})}5 moves</div><div class="cap">${cardHTML({color:'Green',kind:'num',n:0})}1 move</div></div>
+   <p>The number is <b>how many chess moves in a row</b> you make this turn. The extra moves stop early if one of them gives check.</p>`,
+ ()=>`<h2>4 · Action cards</h2><div class="vis">
+   <div class="cap">${cardHTML({color:'Red',kind:'skip'})}Skip</div><div class="cap">${cardHTML({color:'Green',kind:'rev'})}Reverse</div><div class="cap">${cardHTML({color:'Yellow',kind:'draw2'})}+2</div><div class="cap">${cardHTML({color:null,kind:'wild'})}Wild</div><div class="cap">${cardHTML({color:null,kind:'wild4'})}+4</div><div class="cap">${cardHTML({color:null,kind:'ultra'})}Ultra</div></div>
+   <ul><li><b>Skip</b> — the opponent loses a turn; you move again.</li><li><b>Reverse</b> — swap two of your knights, bishops or pawns.</li><li><b>+2</b> — they draw 2 and you <b>revive up to 2</b> captured pieces.</li><li><b>Wild</b> — pick a colour and shield a 2×2 zone from capture.</li><li><b>+4</b> — they draw 4 and one enemy piece is <b>frozen for 4 moves</b>.</li><li><b>Ultra Reverse</b> (only 1 in the deck) — both sides swap armies!</li></ul>`,
+ ()=>`<h2>5 · UNO! and the golden rule</h2><div class="vis"><button class="unobtn" style="padding:10px 26px;pointer-events:none">CALL UNO!</button></div>
+   <ul><li>When you're down to <b>1 card</b>, press <b>CALL UNO!</b> <i>before</i> you move — or draw 2 as a penalty.</li><li>Catch the bot with 1 card and no UNO call to make <b>it</b> draw 2.</li><li><b>You can't checkmate while you still hold cards.</b> A mating move is blocked until your hand is empty, so manage your cards!</li></ul>`,
+ ()=>`<h2>6 · Pick your opponent</h2><div class="vis"><div class="cap"><b style="font-size:20px;color:var(--gold)">400</b>Rookie Rae</div><div class="cap"><b style="font-size:20px;color:var(--gold)">1400</b>Rook Rita</div><div class="cap"><b style="font-size:20px;color:var(--gold)">2600</b>Titan</div></div>
+   <p>Press <b>Play</b> to choose a bot by <b>Elo</b> (higher = stronger) and a <b>time control</b> from Bullet to Classical. The bots chat as you play.</p>`,
+ ()=>`<h2>7 · More to explore</h2><ul>
+   <li>🧩 <b>Puzzles</b> — mate-in-1, 2 and 3 with your own puzzle rating.</li>
+   <li>🌐 <b>Online</b> — play a friend with a join code, no sign-in.</li>
+   <li>🏆 <b>Ranks</b> — global Elo leaderboard.</li>
+   <li>📈 <b>Stats</b> — your record, streaks and history.</li>
+   <li>⚡ <b>Premoves</b> — queue a move on your opponent's turn.</li>
+   <li>🎨 <b>Themes</b> — Settings → Themes changes the board, pieces and background.</li></ul>
+   <p>You can reopen this guide any time from <b>Settings → How to play</b> (or the ❓ button).</p>`
+];
+let _tut=0;
+function showTutorial(i){
+  _tut=Math.max(0,Math.min(TUT_STEPS.length-1,i||0));
+  const last=_tut===TUT_STEPS.length-1;
+  showModal(`<div class="tut">${TUT_STEPS[_tut]()}<div style="flex:1"></div>
+   <div class="tdots">${TUT_STEPS.map((x,k)=>`<i class="${k===_tut?'on':''}"></i>`).join('')}</div>
+   <div class="btns" style="justify-content:space-between"><button class="alt" onclick="endTutorial()">${last?'Close':'Skip'}</button>
+   <span style="display:flex;gap:8px">${_tut?`<button class="alt" onclick="showTutorial(${_tut-1})">Back</button>`:''}<button class="big" onclick="${last?'endTutorial(true)':`showTutorial(${_tut+1})`}">${last?'Start playing':'Next'}</button></span></div></div>`,true);
+}
+function endTutorial(){settings.tutSeen=true;saveSettings();closeModal();}
+function watchIntro(){
+  showModal(`<h2>🎬 Intro</h2><video class="intro" src="docs/intro.webm" controls autoplay playsinline></video>
+   <div class="btns"><button class="big" onclick="showTutorial(1)">Continue the guide</button><button class="alt" onclick="endTutorial()">Close</button></div>`,true);
 }
 
 /* ---------------- bots by Elo ---------------- */
@@ -1516,6 +1574,7 @@ function saveWelcome(){
   const v=($('wnick').value||'').trim();
   if(v.length<2){toast('Pick a username (2+ characters)');return;}
   setNick(v);closeModal();toast('Welcome, '+settings.nick+'!');
+  if(!settings.tutSeen)setTimeout(()=>showTutorial(0),400);
 }
 async function initCloud(){
   try{
@@ -1764,6 +1823,7 @@ function codexHTML(){
 }
 function settingsHTML(){
   return`<h2>Settings</h2>
+  <div class="set"><span>New here? Learn the rules in a minute</span><button class="alt" style="background:#45423d;border:0;border-radius:8px;padding:8px 14px;font-weight:700" onclick="showTutorial(0)">❓ How to play</button></div>
   <div class="set"><span>Layout</span><select onchange="chooseDeviceQuiet(this.value)"><option value="pc" ${settings.device!=='mobile'?'selected':''}>PC</option><option value="mobile" ${settings.device==='mobile'?'selected':''}>Mobile</option></select></div>
   <div class="set"><span>Username (shown online &amp; on the leaderboard)</span><input id="nickIn" maxlength="16" value="${settings.nick}" onchange="setNick(this.value)" style="background:#1f1e1b;color:#fff;border:1px solid #555;border-radius:6px;padding:5px 8px;width:140px"></div>
   <div class="set"><span>Bot opponent: <b>${botName(botElo())}</b> · Elo ${botElo()}</span><button class="alt" style="background:#45423d;border:0;border-radius:8px;padding:8px 14px;font-weight:700" onclick="botModal()">Choose bot</button></div>
@@ -1784,6 +1844,7 @@ document.querySelector('.rail').addEventListener('click',e=>{
   else if(a==='leaderboard')showLeaderboard();
   else if(a==='puzzles')puzzleModal();
   else if(a==='stats')showStats();
+  else if(a==='help')showTutorial(0);
   else if(a==='sound'){settings.sound=!settings.sound;saveSettings();render();}
   else if(a==='settings')showModal(settingsHTML());
 });
@@ -1836,7 +1897,7 @@ setInterval(()=>{
   const el=$('clk-'+st.turn);if(el){el.textContent=fmtClock(clock[st.turn]);el.classList.toggle('low',clock[st.turn]<30);}
   if(clock[st.turn]<=0)endGame(null,'Out of time (no checkmate — draw)');
 },200);
-if(typeof module==='undefined'){newGame();initCloud();const afterDev=()=>{if(!settings.named)welcomeName();};
+if(typeof module==='undefined'){newGame();initCloud();const afterDev=()=>{if(!settings.named)welcomeName();else if(!settings.tutSeen)showTutorial(0);};
   if(!settings.device)deviceModal(afterDev);else afterDev();}
 </script>
 </body>

@@ -10,7 +10,11 @@ No install, no account. On first visit you pick **Mobile** or **PC** (this sets 
 
 ![Game board with UNO hand](docs/game.png)
 
+🎬 **[Watch the 1-minute intro video](docs/intro.webm)** (it also plays inside the game: ❓ Help → Watch the intro video).
+
 ## How to play
+
+*New to it? Press **❓ Help** in the game (or Settings → How to play) for a one-minute interactive guide.*
 
 **Chess** works as normal: castling, en passant and promotion all included. Drag a piece (or click it, then click a square) to move. **Checkmate is the only way to win.**
 
