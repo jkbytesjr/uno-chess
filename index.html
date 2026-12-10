@@ -168,6 +168,49 @@ button{font:inherit;color:inherit;cursor:pointer}
 #toast div.good{background:#1d4d12ee;border-color:#81b64c}
 @keyframes tin{from{transform:translateY(-10px);opacity:0}}
 @keyframes tout{to{opacity:0;transform:translateY(-10px)}}
+
+/* ---------- mobile layout (body.mobile) ---------- */
+body.mobile{--B:max(250px,min(calc(100vw - 12px),calc(100vh - 175px)));--sq:calc(var(--B) / 8)}
+body.mobile{overflow-y:auto;height:auto}
+html:has(body.mobile){height:auto;overflow-y:auto}
+body.mobile #app{display:flex;flex-direction:column;height:auto;min-height:100vh;min-width:0;padding-bottom:140px}
+body.mobile .rail{position:fixed;left:0;right:0;bottom:0;height:62px;z-index:60;flex-direction:row;justify-content:space-around;align-items:center;padding:0 4px;border-top:1px solid #000;gap:0}
+body.mobile .logo{display:none}
+body.mobile .rbtn{width:auto;flex:1;padding:6px 0 4px}
+body.mobile .rbtn.sp{margin-top:0}
+body.mobile .center{padding:6px 0 0;overflow:visible}
+body.mobile .pbar{height:42px;padding:0 4px}
+body.mobile .avatar{width:32px;height:32px;font-size:15px}
+body.mobile .pname{font-size:14px}
+body.mobile .clock{font-size:17px;min-width:70px;padding:4px 8px}
+body.mobile .status{font-size:11px;line-height:1.25}
+body.mobile .pname span{font-size:12px}
+body.mobile .table{flex-direction:column;align-items:stretch;gap:8px;padding:6px 8px 0}
+body.mobile .piles{width:100%;flex-direction:row;align-items:center;justify-content:space-between;gap:10px}
+body.mobile .pilerow{gap:10px;flex:1}
+body.mobile .pile .ucard{--cw:52px;--ch:76px}
+body.mobile .unobtn{padding:12px 16px;font-size:15px;flex:none}
+body.mobile #hand{margin-bottom:12px;flex:none;width:100%;height:150px;min-width:0}
+body.mobile .hc:hover .hi{transform:none}
+body.mobile .hc.sel:hover .hi{transform:translateY(-28px) scale(1.1)}
+body.mobile .controls{position:fixed;left:0;right:0;bottom:62px;z-index:55;width:auto;background:#1f1e1b;border-top:1px solid #000;padding:7px 8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:7px}
+body.mobile .controls .tog{padding:6px 8px;font-size:11.5px;line-height:1.15}
+body.mobile .cbtn{padding:10px 4px;font-size:13px}
+body.mobile .hint{display:none}
+body.mobile .panel{border-left:0;border-top:1px solid #000;margin-top:10px;min-height:0}
+body.mobile .pbody{overflow:visible;padding:10px}
+body.mobile .tab{padding:14px 2px;font-size:12px}
+body.mobile .mbox{width:96%;padding:16px;max-height:90vh}
+body.mobile .mbox button.big,body.mobile .mbox button.alt{padding:13px 18px}
+body.mobile .promo button{font-size:44px}
+body.mobile .colorpick button{height:64px}
+body.mobile #toast{left:50%;top:60px}
+body.mobile .log{max-height:none}
+.devchoice{display:flex;gap:12px;margin-top:14px}
+.devchoice button{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;background:#45423d;border:2px solid transparent;border-radius:12px;padding:18px 8px;font-weight:800;font-size:16px}
+.devchoice button i{font-style:normal;font-size:40px;line-height:1}
+.devchoice button small{font-weight:500;color:var(--muted);font-size:12px}
+.devchoice button.rec{border-color:var(--green)}
 </style>
 </head>
 <body>
@@ -378,6 +421,8 @@ let drag=null,st,ui,over,clock,gen=0,aiBusy=false,hint=null;
 let settings={sound:true,level:2,autoQueen:false,time:600};
 try{Object.assign(settings,JSON.parse(localStorage.getItem('unochess')||'{}'));}catch(e){}
 const saveSettings=()=>{try{localStorage.setItem('unochess',JSON.stringify(settings));}catch(e){}};
+const applyDevice=()=>document.body.classList.toggle('mobile',settings.device==='mobile');
+applyDevice();
 const $=id=>document.getElementById(id);
 let ME='white',AI='black',mode='ai',net=null,dbh=null,userId=null;
 const clean=n=>String(n||'').replace(/[<>&"'`]/g,'').slice(0,16)||'Player';
@@ -873,13 +918,13 @@ function toggleCards(){ui.cardMode=!ui.cardMode;ui.handSel=null;render();}
 function playSelected(){const c=st.hands[ME].find(x=>x.id===ui.handSel);if(c)startCard(c);}
 function renderHand(){
   const el=$('hand'),hand=st.hands[ME],n=hand.length,w=el.clientWidth||420;
-  const step=Math.min(56,(w-90)/Math.max(1,n-1));
+  const step=Math.min(56,(w-(settings.device==='mobile'?150:90))/Math.max(1,n-1));
   const active=canAct()&&ui.cardMode&&!st.cardPlayedThisTurn&&!st.bonusMove&&!ui.pending;
   const key=JSON.stringify([hand.map(c=>c.id),ui.handSel,active,w,hand.map(c=>active&&canUse(c,ME)),st.activeColor,st.activeKind,st.activeNumber]);
   if(key===el._key)return;el._key=key;
   el.className=active?'':'pdim';
   el.innerHTML=hand.map((c,i)=>{
-    const m=i-(n-1)/2,x=w/2+m*step-36,rot=n>1?m*Math.min(6,48/(n-1)):0,y=m*m*1.5;
+    const m=i-(n-1)/2,x=w/2+m*step-36,rot=n>1?m*Math.min(settings.device==='mobile'?4:6,48/(n-1)):0,y=m*m*1.5;
     const ok=active&&canUse(c,ME);
     return`<div class="hc ${ok?'ok':'no'} ${ui.handSel===c.id?'sel':''}" style="left:${x}px;--r:${rot}deg;--y:${y}px;--z:${i}" onclick="handClick(${c.id})" title="${cardName(c)}"><div class="hi">${cardHTML(c)}</div></div>`;
   }).join('');
@@ -979,6 +1024,19 @@ function sfx(k){
 
 /* ---------------- leaderboard + online (needs the published page: db capability) ---------------- */
 const LB='leaderboard';
+function deviceModal(next){
+  const guess=(('ontouchstart' in window)||navigator.maxTouchPoints>0)&&Math.min(screen.width,screen.height)<820?'mobile':'pc';
+  window._devNext=next;
+  showModal(`<h2>Welcome to UNO Chess</h2><p>What are you playing on? This picks the layout. You can change it later in Settings.</p>
+  <div class="devchoice"><button class="${guess==='mobile'?'rec':''}" onclick="chooseDevice('mobile')"><i>📱</i>Mobile<small>Phone or small tablet${guess==='mobile'?' · suggested':''}</small></button>
+  <button class="${guess==='pc'?'rec':''}" onclick="chooseDevice('pc')"><i>💻</i>PC<small>Computer or laptop${guess==='pc'?' · suggested':''}</small></button></div>`,true);
+}
+function chooseDeviceQuiet(d){settings.device=d;saveSettings();applyDevice();if(st){render();}}
+function chooseDevice(d){
+  settings.device=d;saveSettings();applyDevice();closeModal();
+  if(st){renderBoard();render();}
+  const n=window._devNext;window._devNext=null;if(n)n();
+}
 function setNick(v){settings.nick=clean(v);settings.named=true;NAMES[ME]=settings.nick;saveSettings();render();}
 function welcomeName(){
   showModal(`<h2>Welcome to UNO Chess</h2><p>Choose a username. It is shown to opponents and on the global leaderboard, and this browser will remember it.</p>
@@ -1234,6 +1292,7 @@ function codexHTML(){
 }
 function settingsHTML(){
   return`<h2>Settings</h2>
+  <div class="set"><span>Layout</span><select onchange="chooseDeviceQuiet(this.value)"><option value="pc" ${settings.device!=='mobile'?'selected':''}>PC</option><option value="mobile" ${settings.device==='mobile'?'selected':''}>Mobile</option></select></div>
   <div class="set"><span>Username (shown online &amp; on the leaderboard)</span><input id="nickIn" maxlength="16" value="${settings.nick}" onchange="setNick(this.value)" style="background:#1f1e1b;color:#fff;border:1px solid #555;border-radius:6px;padding:5px 8px;width:140px"></div>
   <div class="set"><span>Opponent strength</span><select onchange="settings.level=+this.value;saveSettings()"><option value="1" ${settings.level==1?'selected':''}>Easy</option><option value="2" ${settings.level==2?'selected':''}>Normal</option><option value="3" ${settings.level==3?'selected':''}>Hard</option></select></div>
   <div class="set"><span>Time control (next game)</span><select onchange="settings.time=+this.value;saveSettings()">${[180,300,600,900].map(s=>`<option value="${s}" ${settings.time==s?'selected':''}>${s/60} min</option>`).join('')}</select></div>
@@ -1293,7 +1352,8 @@ setInterval(()=>{
   const el=$('clk-'+st.turn);if(el){el.textContent=fmtClock(clock[st.turn]);el.classList.toggle('low',clock[st.turn]<30);}
   if(clock[st.turn]<=0)endGame(null,'Out of time (no checkmate — draw)');
 },200);
-if(typeof module==='undefined'){newGame();initCloud();if(!settings.named)welcomeName();}
+if(typeof module==='undefined'){newGame();initCloud();const afterDev=()=>{if(!settings.named)welcomeName();};
+  if(!settings.device)deviceModal(afterDev);else afterDev();}
 </script>
 </body>
 </html>

@@ -6,7 +6,7 @@ Chess with optional UNO cards. Play the AI or a friend online (peer-to-peer, no 
 
 **https://uno-chess-jkbytes.vercel.app**
 
-No install, no account. Works in any modern desktop or mobile browser.
+No install, no account. On first visit you pick **Mobile** or **PC** (this sets the layout; change it later in Settings → Layout), then choose a username.
 
 ![Game board with UNO hand](docs/game.png)
 
